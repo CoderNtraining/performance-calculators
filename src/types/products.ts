@@ -1,5 +1,5 @@
 export type ProductSource = 'customer' | 'affiliate';
-export type AffiliateProvider = 'amazon' | 'summit' | 'jegs' | 'custom';
+export type AffiliateProvider = 'amazon' | 'summit' | 'jegs' | 'fic' | 'custom';
 
 export interface TurboProduct {
   id: string;

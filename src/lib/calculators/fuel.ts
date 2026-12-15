@@ -12,18 +12,58 @@ const BSFC_BY_FUEL = {
   e85: 0.7,
 } as const;
 
-export function calculateFuelSystem(input: CalculationInput): FuelCalculationResult | null {
+/** Injector flow in this calculator is rated at 43.5 psi. */
+export const INJECTOR_RATED_PRESSURE_PSI = 43.5;
+/** cc/min per lb/hr used by this calculator. */
+export const CC_PER_LB_HR = 10.5;
+/** Extra injector capacity applied after the pressure correction. */
+export const INJECTOR_MARGIN = 1.1;
+
+export interface InjectorDemand {
+  estimatedCrankHp: number;
+  bsfc: number;
+  dutyCycle: number;
+  lbHrPerInjector: number;
+  ccAtRatedPressure: number;
+  ratedPressurePsi: number;
+  pressureRatio: number;
+  ccAtRailPressure: number;
+  requiredInjectorCcMin: number;
+}
+
+export function explainInjectorDemand(
+  input: Pick<
+    CalculationInput,
+    'horsepower' | 'horsepowerType' | 'drivetrain' | 'fuelType' | 'cylinderCount' | 'injectorDutyCycle' | 'baseFuelPressure'
+  >,
+): InjectorDemand {
   const drivetrainLoss = DRIVETRAIN_LOSS[input.drivetrain];
   const bsfc = BSFC_BY_FUEL[input.fuelType];
-
   const estimatedCrankHp = input.horsepowerType === 'rwhp' ? input.horsepower / (1 - drivetrainLoss) : input.horsepower;
+  const dutyCycle = input.injectorDutyCycle / 100;
+  const lbHrPerInjector = (estimatedCrankHp * bsfc) / (input.cylinderCount * dutyCycle);
+  const ccAtRatedPressure = lbHrPerInjector * CC_PER_LB_HR;
+  const pressureRatio = Math.sqrt(input.baseFuelPressure / INJECTOR_RATED_PRESSURE_PSI);
+  const ccAtRailPressure = ccAtRatedPressure / pressureRatio;
+  const requiredInjectorCcMin = ccAtRailPressure * INJECTOR_MARGIN;
 
-  const dutyCycleDecimal = input.injectorDutyCycle / 100;
-  const baseInjectorLbHr = (estimatedCrankHp * bsfc) / (input.cylinderCount * dutyCycleDecimal);
-  const injectorNeededCcMin = baseInjectorLbHr * 10.5;
-  const pressureRatio = Math.sqrt(input.baseFuelPressure / 43.5);
-  const injectorNeededCcMinAdjusted = injectorNeededCcMin / pressureRatio;
-  const requiredWithMargin = injectorNeededCcMinAdjusted * 1.1;
+  return {
+    estimatedCrankHp,
+    bsfc,
+    dutyCycle,
+    lbHrPerInjector,
+    ccAtRatedPressure,
+    ratedPressurePsi: INJECTOR_RATED_PRESSURE_PSI,
+    pressureRatio,
+    ccAtRailPressure,
+    requiredInjectorCcMin,
+  };
+}
+
+export function calculateFuelSystem(input: CalculationInput): FuelCalculationResult | null {
+  const demand = explainInjectorDemand(input);
+  const estimatedCrankHp = demand.estimatedCrankHp;
+  const requiredWithMargin = demand.requiredInjectorCcMin;
 
   const compatibleInjectors = INJECTORS.filter((injector) => injector.fuels.includes(input.fuelType));
   const customerInjectors = compatibleInjectors.filter(i => i.source === 'customer').sort((a, b) => a.cc - b.cc);

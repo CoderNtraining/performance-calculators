@@ -13,13 +13,13 @@ export function NextSteps() {
           },
           {
             step: '2',
-            title: 'Choose your next move',
-            description: 'Add the setup to your quote or talk to an expert if you want another set of eyes.',
+            title: 'Open a part link if you want',
+            description: 'Example listings use placeholder affiliate IDs. They do not check out inside BuildIQ.',
           },
           {
             step: '3',
-            title: 'Send your build plan',
-            description: 'We will confirm compatibility, fitment, and the cleanest path forward for the build.',
+            title: 'Share the plan',
+            description: 'Use the planner when you want a link someone else can open without an account.',
           },
         ].map((item) => (
           <div key={item.step} className="flex gap-3 rounded-2xl border p-4" style={{ borderColor: 'rgba(255,255,255,0.06)', backgroundColor: 'rgba(11, 16, 32, 0.28)' }}>

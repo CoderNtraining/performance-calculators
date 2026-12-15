@@ -14,7 +14,6 @@ interface InjectorRecommendationCardProps {
 
 export function InjectorRecommendationCard({
   fuelResult,
-  onProductClick,
   onAffiliateClick,
   eyebrow,
   variant = 'primary',
@@ -25,17 +24,13 @@ export function InjectorRecommendationCard({
   const headroomPercent = getHeadroomPercent(injector.cc, requiredCc);
   const headroomStatus = calculateHeadroomStatus(headroomPercent);
   const ctaUrl = injector.link;
-  const ctaLabel = injector.source === 'customer' ? 'Add to Quote' : 'View Product';
+  const ctaLabel = 'View example listing';
   const alternativeMessage = comparisonHeadroomPercent === undefined
     ? undefined
     : getAlternativeMessage(comparisonHeadroomPercent, headroomPercent);
 
   const handleCtaClick = () => {
-    if (injector.source === 'customer') {
-      onProductClick?.(injector.id);
-    } else {
-      onAffiliateClick?.(injector.id);
-    }
+    onAffiliateClick?.(injector.id);
   };
 
   return (

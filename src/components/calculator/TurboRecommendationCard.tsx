@@ -16,7 +16,6 @@ interface TurboRecommendationCardProps {
 export function TurboRecommendationCard({
   turbo,
   requiredAirflow,
-  onProductClick,
   onAffiliateClick,
   eyebrow,
   variant = 'primary',
@@ -25,17 +24,13 @@ export function TurboRecommendationCard({
   const headroomPercent = requiredAirflow ? getHeadroomPercent(turbo.airflowLbMin, requiredAirflow) : 0;
   const headroomStatus = calculateHeadroomStatus(headroomPercent);
   const ctaUrl = turbo.link;
-  const ctaLabel = turbo.source === 'customer' ? 'Add to Quote' : 'View Product';
+  const ctaLabel = 'View example listing';
   const alternativeMessage = comparisonHeadroomPercent === undefined
     ? undefined
     : getAlternativeMessage(comparisonHeadroomPercent, headroomPercent);
 
   const handleCtaClick = () => {
-    if (turbo.source === 'customer') {
-      onProductClick?.(turbo.id);
-    } else {
-      onAffiliateClick?.(turbo.id);
-    }
+    onAffiliateClick?.(turbo.id);
   };
 
   return (
