@@ -16,7 +16,7 @@ import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculator
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { listLimitFlags } from '@/lib/missingParts';
 import { lookupPowerRange, PowerRangeResult, SampleRange, citedDynoCopy } from '@/lib/powerRange';
-import { embedHeightMessage, embedSnippet } from '@/lib/embedSnippet';
+import { EMBED_CONTENT_ID, embedHeightMessage, embedSnippet } from '@/lib/embedSnippet';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct, TurboProduct } from '@/types/products';
@@ -97,18 +97,16 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
 
   useEffect(() => {
     if (!embed || window.parent === window) return undefined;
+    const root = document.getElementById(EMBED_CONTENT_ID);
+    if (!root) return undefined;
     const postHeight = () => {
-      const message = embedHeightMessage(document.documentElement.scrollHeight);
+      const message = embedHeightMessage(root.offsetHeight);
       if (message) window.parent.postMessage(message, '*');
     };
     postHeight();
     const observer = new ResizeObserver(postHeight);
-    observer.observe(document.documentElement);
-    window.addEventListener('resize', postHeight);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', postHeight);
-    };
+    observer.observe(root);
+    return () => observer.disconnect();
   }, [embed, plan]);
 
   useEffect(() => {

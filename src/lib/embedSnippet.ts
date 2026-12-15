@@ -1,5 +1,7 @@
 export const EMBED_FALLBACK_HEIGHT_PX = 3600;
 export const EMBED_HEIGHT_MESSAGE = 'buildiq:embed-height';
+/** Content box measured for iframe height. It is not min-h-screen, so the frame can shrink. */
+export const EMBED_CONTENT_ID = 'buildiq-content';
 
 export interface EmbedHeightMessage {
   type: typeof EMBED_HEIGHT_MESSAGE;
