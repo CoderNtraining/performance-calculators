@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePlan, encodePlan, normalizePlan, planFromSearchParams, planToSearchParams, sharePath } from '@/lib/buildState';
+import { decodePlan, encodePlan, keepEmbedMode, normalizePlan, planFromSearchParams, planToSearchParams, sharePath, shareTargets } from '@/lib/buildState';
 import { buildLeadMailto } from '@/lib/leadMail';
 
 describe('share links', () => {
@@ -69,6 +69,25 @@ describe('share links', () => {
     expect(path).toContain('rail=58');
     expect(path).toContain('rpm=7200');
     expect(path).toContain('ve=95');
+  });
+
+  it('keeps embed mode on the frame url and off the link a visitor opens', () => {
+    const plan = normalizePlan({ goalHp: 600, vehicleId: 'ls-swap', engineId: 'lm7' });
+    const targets = shareTargets(plan, '/shop/rowans-rides/', true);
+    const frame = new URL(`https://buildiq.blackmoncreations.com${targets.framePath}`);
+    const shared = new URL(`https://buildiq.blackmoncreations.com${targets.sharePath}`);
+
+    expect(frame.searchParams.get('embed')).toBe('1');
+    expect(shared.searchParams.get('embed')).toBeNull();
+    expect(planFromSearchParams(frame.searchParams).goalHp).toBe(600);
+    expect(planFromSearchParams(shared.searchParams).goalHp).toBe(600);
+    expect(keepEmbedMode(false, '1')).toBe(true);
+    expect(keepEmbedMode(true, null)).toBe(true);
+    expect(keepEmbedMode(false, null)).toBe(false);
+
+    const outside = shareTargets(plan, '/shop/rowans-rides/', false);
+    expect(outside.framePath).toBe(outside.sharePath);
+    expect(outside.sharePath).not.toContain('embed=1');
   });
 });
 

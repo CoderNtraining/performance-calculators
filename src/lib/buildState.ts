@@ -182,3 +182,25 @@ export function sharePath(plan: BuildPlan, pathname: string): string {
   params.set('b', encodePlan(plan));
   return `${pathname}?${params.toString()}`;
 }
+
+/** Once an embed is open, later URL updates must not turn it off. */
+export function keepEmbedMode(alreadyEmbedded: boolean, embedParam: string | null): boolean {
+  return alreadyEmbedded || embedParam === '1';
+}
+
+/**
+ * The iframe address keeps embed=1 so the widget stays in embed mode.
+ * The link given to the visitor does not, so opening it outside the frame
+ * shows the normal shop or consumer page.
+ */
+export function shareTargets(plan: BuildPlan, pathname: string, embedded: boolean): { framePath: string; sharePath: string } {
+  const publicPath = sharePath(plan, pathname);
+  if (!embedded) return { framePath: publicPath, sharePath: publicPath };
+  const params = planToSearchParams(plan);
+  params.set('b', encodePlan(plan));
+  params.set('embed', '1');
+  return {
+    framePath: `${pathname}?${params.toString()}`,
+    sharePath: publicPath,
+  };
+}
