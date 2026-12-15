@@ -16,6 +16,7 @@ import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculator
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { listLimitFlags } from '@/lib/missingParts';
 import { lookupPowerRange, PowerRangeResult, SampleRange, citedDynoCopy } from '@/lib/powerRange';
+import { embedHeightMessage, embedSnippet } from '@/lib/embedSnippet';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct, TurboProduct } from '@/types/products';
@@ -93,6 +94,22 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const [origin, setOrigin] = useState('');
   const started = useRef(false);
   const embed = params.get('embed') === '1';
+
+  useEffect(() => {
+    if (!embed || window.parent === window) return undefined;
+    const postHeight = () => {
+      const message = embedHeightMessage(document.documentElement.scrollHeight);
+      if (message) window.parent.postMessage(message, '*');
+    };
+    postHeight();
+    const observer = new ResizeObserver(postHeight);
+    observer.observe(document.documentElement);
+    window.addEventListener('resize', postHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', postHeight);
+    };
+  }, [embed, plan]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -258,7 +275,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
     : undefined;
 
   return (
-    <div className="space-y-8" style={theme}>
+    <div className="min-w-0 space-y-8" style={theme}>
       <header className="space-y-3">
         {shop ? (
           <div className="flex flex-wrap items-center gap-4">
@@ -269,7 +286,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
             >
               {shop.logoLabel}
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{shop.logoNote}</p>
               <h1 className="text-3xl font-bold tracking-tight">{shop.name}</h1>
               <p className="text-sm text-[var(--text-secondary)]">{shop.tagline}</p>
@@ -284,14 +301,15 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
           </div>
         )}
         {!embed && shop && origin && (
-          <p className="text-xs leading-5 text-[var(--text-muted)]">
-            Embed: <code>{`<iframe src="${origin}/shop/${shop.slug}/?embed=1" title="${shop.name} planner" style="width:100%;min-height:960px;border:0"></iframe>`}</code>
-          </p>
+          <div className="min-w-0 max-w-full text-xs leading-5 text-[var(--text-muted)]">
+            <p>Embed</p>
+            <code className="mt-1 block max-w-full whitespace-pre-wrap [overflow-wrap:anywhere]">{embedSnippet(origin, shop)}</code>
+          </div>
         )}
       </header>
 
       <Card variant="informational">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <Field label="Vehicle">
             <Select value={plan.vehicleId} onChange={(event) => update('vehicleId', event.target.value)} aria-label="Vehicle">
               {vehicles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -365,7 +383,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
 
       <Card variant="informational">
         <h2 className="text-lg font-semibold">Parts</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
           <Field label="Cam">
             <Select value={plan.cam} onChange={(event) => update('cam', event.target.value as BuildPlan['cam'])} aria-label="Cam">
               <option value="stock">Stock cam</option>
@@ -415,7 +433,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
             </Select>
           </Field>
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
           <Field label="Injector duty cycle (%)">
             <Input type="number" min={50} max={100} value={plan.dutyCycle} onChange={(event) => update('dutyCycle', Number(event.target.value))} aria-label="Injector duty cycle" />
           </Field>
@@ -438,7 +456,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
         </div>
         {shareUrl && (
           <div className="mt-4 space-y-2">
-            <label className="block text-sm" htmlFor="share-url">
+            <label className="block min-w-0 text-sm" htmlFor="share-url">
               Share link, no account
               <Input id="share-url" readOnly value={shareUrl} className="mt-1" onFocus={(event) => event.currentTarget.select()} />
             </label>
