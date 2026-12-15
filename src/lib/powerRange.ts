@@ -50,7 +50,10 @@ export function rangeOf(samples: CitedBuild[]): SampleRange | null {
   };
 }
 
-export function lookupPowerRange(plan: Pick<BuildPlan, 'engineId' | 'vehicleId' | 'fuel' | 'basis' | 'powerAdder' | 'cam' | 'heads' | 'intake' | 'exhaust'>): PowerRangeResult {
+/** A cited boost is the same setting only inside this window. Wider gaps stay out of the range. */
+export const BOOST_MATCH_WINDOW_PSI = 1;
+
+export function lookupPowerRange(plan: Pick<BuildPlan, 'engineId' | 'vehicleId' | 'fuel' | 'basis' | 'powerAdder' | 'cam' | 'heads' | 'intake' | 'exhaust' | 'boostPsi'>): PowerRangeResult {
   const induction = inductionFromPlan(plan);
   const cam = camFromPlan(plan);
   const wantsWheel = plan.basis === 'wheel';
@@ -89,6 +92,14 @@ export function lookupPowerRange(plan: Pick<BuildPlan, 'engineId' | 'vehicleId' 
       continue;
     }
 
+    if (build.boostPsi !== undefined && Math.abs(plan.boostPsi - build.boostPsi) > BOOST_MATCH_WINDOW_PSI) {
+      nearMisses.push({
+        build,
+        reason: `Source peak boost was ${build.boostPsi} psi, not ${plan.boostPsi} psi.`,
+      });
+      continue;
+    }
+
     const isWheel = build.measurement === 'wheel_dyno';
     if (wantsWheel !== isWheel) {
       otherBasis.push(build);
@@ -120,6 +131,9 @@ export function lookupPowerRange(plan: Pick<BuildPlan, 'engineId' | 'vehicleId' 
       emptyMessage += wantsWheel
         ? ' Engine-dyno results are listed separately and are not converted to wheel horsepower.'
         : ' Wheel-dyno results are listed separately and are not converted to crank horsepower.';
+    }
+    if (nearMisses.some((miss) => miss.reason.startsWith('Source peak boost'))) {
+      emptyMessage += ' A cited pull was left out because its stated boost does not match the boost on this plan.';
     }
   }
 

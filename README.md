@@ -31,6 +31,7 @@ Each row needs:
 | `measurement` | `manufacturer_rated`, `engine_dyno_crank`, or `wheel_dyno` |
 | `horsepower` | The number printed on the page |
 | `torqueLbFt` | Only if the page states it |
+| `boostPsi` | Peak boost only if the page states it. The range includes that row when the plan is within 1 psi |
 | `vehicleIds` | Factory ratings only, when the page names the vehicle |
 | `summary` | What was tested, in plain language |
 | `sourceTitle`, `sourceUrl`, `sourcePublisher` | The page you read |

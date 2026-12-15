@@ -55,9 +55,27 @@ export const affiliatePrograms: Record<Exclude<AffiliateProvider, 'custom'>, Aff
   },
 };
 
+/**
+ * Each id is a direct `process.env.NEXT_PUBLIC_*` read. Next inlines those
+ * static accesses into the client bundle. A dynamic `process.env[name]` lookup
+ * stays unset in the browser.
+ */
+function configuredAffiliateId(provider: Exclude<AffiliateProvider, 'custom'>): string | undefined {
+  switch (provider) {
+    case 'summit':
+      return process.env.NEXT_PUBLIC_SUMMIT_AFFILIATE_ID;
+    case 'jegs':
+      return process.env.NEXT_PUBLIC_JEGS_AFFILIATE_ID;
+    case 'amazon':
+      return process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG;
+    case 'fic':
+      return process.env.NEXT_PUBLIC_FIC_AFFILIATE_ID;
+  }
+}
+
 export function affiliateId(provider: Exclude<AffiliateProvider, 'custom'>): { id: string; placeholder: boolean } {
   const program = affiliatePrograms[provider];
-  const fromEnv = process.env[program.envVar]?.trim();
+  const fromEnv = configuredAffiliateId(provider)?.trim();
   if (fromEnv) return { id: fromEnv, placeholder: false };
   return { id: program.placeholderId, placeholder: true };
 }

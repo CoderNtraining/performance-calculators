@@ -17,6 +17,8 @@
  *    apply to every 5.3 code.
  * 8. `checkedOn` is the day the page was read (YYYY-MM-DD).
  * 9. If two pages disagree, store both and say so in `summary`, or skip the disputed figure.
+ * 10. Set `boostPsi` only when the page states a peak boost. That row is included in a
+ *     range only when the plan boost is within 1 psi of that peak.
  *
  * This seed was read on 2026-12-15. It is small on purpose. Combos with no row
  * show an empty state in the planner.
@@ -35,6 +37,8 @@ export interface CitedBuild {
   measurement: CitedMeasurement;
   horsepower: number;
   torqueLbFt?: number;
+  /** Peak boost in psi when the source states it. Omitted when the page gives none. */
+  boostPsi?: number;
   /** Vehicle ids this factory rating was published for. Omit for dyno pulls. */
   vehicleIds?: string[];
   summary: string;
@@ -541,6 +545,7 @@ export const CITED_BUILDS: CitedBuild[] = [
     measurement: 'engine_dyno_crank',
     horsepower: 581,
     torqueLbFt: 504,
+    boostPsi: 10,
     summary: 'Same 2019 junkyard LM7 with the LS9 cam, LS3 springs, 80 lb/hr ACCEL injectors, and a non-intercooled Vortech V-3. Pump-gas tune. 581 hp at 6,400 rpm and 504 lb-ft at 5,400 rpm. Peak boost on this page is 10 psi at 6,400 rpm. Not a stock-cam result.',
     sourceTitle: 'Bolt On a Vortech V3 Blower and Add 180 HP to Your 5.3L LS',
     sourceUrl: HOTROD_BLOWER,

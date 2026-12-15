@@ -57,10 +57,27 @@ describe('power range lookup', () => {
       cam: 'performance',
       fuel: 'pump_gas',
       basis: 'crank',
+      boostPsi: 10,
     }));
     expect(swapped.headline?.minHp).toBe(581);
     expect(swapped.headline?.maxHp).toBe(581);
     expect(swapped.headline?.minTorqueLbFt).toBe(504);
+  });
+
+  it('does not treat the 10 psi supercharged pull as a match at other boost', () => {
+    for (const boostPsi of [0, 8, 45]) {
+      const result = lookupPowerRange(plan({
+        engineId: 'lm7',
+        powerAdder: 'supercharger',
+        cam: 'performance',
+        fuel: 'pump_gas',
+        basis: 'crank',
+        boostPsi,
+      }));
+      expect(result.headline).toBeNull();
+      expect(result.nearMisses.some((miss) => miss.build.id === 'lm7-dyno-vortech' && miss.reason.includes('10 psi'))).toBe(true);
+      expect(result.emptyMessage).toMatch(/stated boost does not match/);
+    }
   });
 
   it('says there is no cited turbo dyno for an LM7', () => {
