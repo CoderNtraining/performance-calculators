@@ -25,14 +25,10 @@
 
 html {
   background-color: var(--bg-app);
-  max-width: 100%;
-  overflow-x: clip;
 }
 
 body {
   @apply min-h-screen antialiased;
-  max-width: 100%;
-  overflow-x: clip;
   background:
     radial-gradient(circle at top, rgba(59, 130, 246, 0.12), transparent 28%),
     radial-gradient(circle at 85% 15%, rgba(239, 68, 68, 0.08), transparent 18%),

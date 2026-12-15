@@ -10,7 +10,7 @@ import { FUEL_SYSTEMS } from '@/data/fuelSystems';
 import { INJECTORS } from '@/data/injectors';
 import { CitedBuild } from '@/data/citedBuilds';
 import { track } from '@/lib/analytics';
-import { DEFAULT_PLAN, normalizePlan, planFromSearchParams, sharePath } from '@/lib/buildState';
+import { DEFAULT_PLAN, keepEmbedMode, normalizePlan, planFromSearchParams, shareTargets } from '@/lib/buildState';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
 import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculators/shared';
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
@@ -93,7 +93,9 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState('');
   const started = useRef(false);
-  const embed = params.get('embed') === '1';
+  const embedRef = useRef(params.get('embed') === '1');
+  const embed = keepEmbedMode(embedRef.current, params.get('embed'));
+  embedRef.current = embed;
 
   useEffect(() => {
     if (!embed || window.parent === window) return undefined;
@@ -226,10 +228,10 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   ];
 
   async function onShare() {
-    const path = sharePath(plan, pathname);
-    const url = `${window.location.origin}${path}`;
+    const targets = shareTargets(plan, pathname, embed);
+    const url = `${window.location.origin}${targets.sharePath}`;
     setShareUrl(url);
-    window.history.replaceState(null, '', path);
+    window.history.replaceState(null, '', targets.framePath);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
