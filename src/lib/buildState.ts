@@ -1,0 +1,184 @@
+import { getVehicle } from '@/data/engines';
+import {
+  BuildPlan,
+  CamChoice,
+  ExhaustChoice,
+  HeadsChoice,
+  IntakeChoice,
+  PlanDrivetrain,
+  PlanFuel,
+  PlanUse,
+  PowerAdder,
+  PowerBasis,
+} from '@/types/plan';
+
+export const DEFAULT_PLAN: BuildPlan = {
+  v: 1,
+  vehicleId: 'ls-swap',
+  engineId: 'lm7',
+  goalHp: 500,
+  basis: 'crank',
+  fuel: 'pump_gas',
+  use: 'street',
+  drivetrain: 'manual',
+  cam: 'stock',
+  heads: 'stock',
+  intake: 'stock',
+  exhaust: 'stock',
+  powerAdder: 'none',
+  boostPsi: 8,
+  injectorId: '',
+  pumpId: '',
+  transmission: '',
+  dutyCycle: 85,
+  railPsi: 43.5,
+  maxRpm: 6500,
+  volumetricEfficiency: 90,
+};
+
+function oneOf<T extends string>(value: string | null | undefined, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+function clamp(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Empty, zero, or non-numeric goals stay empty. They are not rewritten to 1 hp. */
+export function parseGoalHp(value: number | string | null | undefined): number | null {
+  if (value === undefined) return DEFAULT_PLAN.goalHp;
+  if (value === null) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const numeric = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(numeric) || numeric < 1) return null;
+  return Math.min(3000, numeric);
+}
+
+export function normalizePlan(partial: Partial<BuildPlan> | null | undefined): BuildPlan {
+  const vehicle = getVehicle(partial?.vehicleId ?? '') ?? getVehicle(DEFAULT_PLAN.vehicleId)!;
+  const engineId = vehicle.engineIds.includes(partial?.engineId ?? '')
+    ? (partial?.engineId as string)
+    : vehicle.engineIds[0];
+  const goalProvided = partial != null && Object.prototype.hasOwnProperty.call(partial, 'goalHp');
+
+  return {
+    v: 1,
+    vehicleId: vehicle.id,
+    engineId,
+    goalHp: goalProvided ? parseGoalHp(partial?.goalHp) : DEFAULT_PLAN.goalHp,
+    basis: oneOf<PowerBasis>(partial?.basis, ['crank', 'wheel'], DEFAULT_PLAN.basis),
+    fuel: oneOf<PlanFuel>(partial?.fuel, ['pump_gas', 'e85'], DEFAULT_PLAN.fuel),
+    use: oneOf<PlanUse>(partial?.use, ['street', 'track'], DEFAULT_PLAN.use),
+    drivetrain: oneOf<PlanDrivetrain>(partial?.drivetrain, ['manual', 'auto'], DEFAULT_PLAN.drivetrain),
+    cam: oneOf<CamChoice>(partial?.cam, ['stock', 'performance'], DEFAULT_PLAN.cam),
+    heads: oneOf<HeadsChoice>(partial?.heads, ['stock', 'ported'], DEFAULT_PLAN.heads),
+    intake: oneOf<IntakeChoice>(partial?.intake, ['stock', 'aftermarket'], DEFAULT_PLAN.intake),
+    exhaust: oneOf<ExhaustChoice>(partial?.exhaust, ['stock', 'headers'], DEFAULT_PLAN.exhaust),
+    powerAdder: oneOf<PowerAdder>(partial?.powerAdder, ['none', 'turbo', 'supercharger'], DEFAULT_PLAN.powerAdder),
+    boostPsi: clamp(Number(partial?.boostPsi), 0, 45, DEFAULT_PLAN.boostPsi),
+    injectorId: typeof partial?.injectorId === 'string' ? partial.injectorId : '',
+    pumpId: typeof partial?.pumpId === 'string' ? partial.pumpId : '',
+    transmission: typeof partial?.transmission === 'string' ? partial.transmission : '',
+    dutyCycle: clamp(Number(partial?.dutyCycle), 50, 100, DEFAULT_PLAN.dutyCycle),
+    railPsi: clamp(Number(partial?.railPsi), 20, 80, DEFAULT_PLAN.railPsi),
+    maxRpm: clamp(Number(partial?.maxRpm), 1000, 12000, DEFAULT_PLAN.maxRpm),
+    volumetricEfficiency: clamp(Number(partial?.volumetricEfficiency), 40, 120, DEFAULT_PLAN.volumetricEfficiency),
+  };
+}
+
+function toBase64Url(json: string): string {
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(value: string): string {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodePlan(plan: BuildPlan): string {
+  return toBase64Url(JSON.stringify(normalizePlan(plan)));
+}
+
+export function decodePlan(encoded: string | null | undefined): BuildPlan | null {
+  if (!encoded) return null;
+  try {
+    const parsed = JSON.parse(fromBase64Url(encoded)) as Partial<BuildPlan>;
+    if (parsed.v !== 1) return null;
+    return normalizePlan(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function optionalNumber(params: URLSearchParams, key: string): number | undefined {
+  if (!params.has(key)) return undefined;
+  return Number(params.get(key));
+}
+
+export function planToSearchParams(plan: BuildPlan): URLSearchParams {
+  const params = new URLSearchParams();
+  params.set('vehicle', plan.vehicleId);
+  params.set('engine', plan.engineId);
+  params.set('goal', plan.goalHp === null ? '' : String(plan.goalHp));
+  params.set('basis', plan.basis);
+  params.set('fuel', plan.fuel);
+  params.set('use', plan.use);
+  params.set('drivetrain', plan.drivetrain);
+  params.set('cam', plan.cam);
+  params.set('heads', plan.heads);
+  params.set('intake', plan.intake);
+  params.set('exhaust', plan.exhaust);
+  params.set('adder', plan.powerAdder);
+  params.set('boost', String(plan.boostPsi));
+  params.set('duty', String(plan.dutyCycle));
+  params.set('rail', String(plan.railPsi));
+  params.set('rpm', String(plan.maxRpm));
+  params.set('ve', String(plan.volumetricEfficiency));
+  if (plan.injectorId) params.set('injector', plan.injectorId);
+  if (plan.pumpId) params.set('pump', plan.pumpId);
+  if (plan.transmission) params.set('transmission', plan.transmission);
+  return params;
+}
+
+export function planFromSearchParams(params: URLSearchParams): BuildPlan {
+  const encoded = decodePlan(params.get('b'));
+  if (encoded) return encoded;
+
+  const hasExplicit = ['vehicle', 'engine', 'goal', 'basis', 'fuel', 'adder', 'duty', 'rail', 'rpm', 've'].some((key) => params.has(key));
+  if (!hasExplicit) return DEFAULT_PLAN;
+
+  return normalizePlan({
+    vehicleId: params.get('vehicle') ?? undefined,
+    engineId: params.get('engine') ?? undefined,
+    ...(params.has('goal') ? { goalHp: parseGoalHp(params.get('goal')) } : {}),
+    basis: (params.get('basis') as PowerBasis | null) ?? undefined,
+    fuel: (params.get('fuel') as PlanFuel | null) ?? undefined,
+    use: (params.get('use') as PlanUse | null) ?? undefined,
+    drivetrain: (params.get('drivetrain') as PlanDrivetrain | null) ?? undefined,
+    cam: (params.get('cam') as CamChoice | null) ?? undefined,
+    heads: (params.get('heads') as HeadsChoice | null) ?? undefined,
+    intake: (params.get('intake') as IntakeChoice | null) ?? undefined,
+    exhaust: (params.get('exhaust') as ExhaustChoice | null) ?? undefined,
+    powerAdder: (params.get('adder') as PowerAdder | null) ?? undefined,
+    boostPsi: optionalNumber(params, 'boost'),
+    injectorId: params.get('injector') ?? undefined,
+    pumpId: params.get('pump') ?? undefined,
+    transmission: params.get('transmission') ?? undefined,
+    dutyCycle: optionalNumber(params, 'duty'),
+    railPsi: optionalNumber(params, 'rail'),
+    maxRpm: optionalNumber(params, 'rpm'),
+    volumetricEfficiency: optionalNumber(params, 've'),
+  });
+}
+
+export function sharePath(plan: BuildPlan, pathname: string): string {
+  const params = planToSearchParams(plan);
+  params.set('b', encodePlan(plan));
+  return `${pathname}?${params.toString()}`;
+}

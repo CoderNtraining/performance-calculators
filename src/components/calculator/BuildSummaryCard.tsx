@@ -129,14 +129,20 @@ export function BuildSummaryCard({ input, result, onAddToQuote, onTalkToExpert }
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t pt-5 sm:flex-row" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-          <Button onClick={onAddToQuote} variant="primary" className="flex-1 py-3 font-semibold">
-            Add to Quote
-          </Button>
-          <Button onClick={onTalkToExpert} variant="secondary" className="flex-1 py-3 font-semibold">
-            Talk to an Expert
-          </Button>
-        </div>
+        {(onAddToQuote || onTalkToExpert) && (
+          <div className="flex flex-col gap-3 border-t pt-5 sm:flex-row" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+            {onAddToQuote && (
+              <Button onClick={onAddToQuote} variant="primary" className="flex-1 py-3 font-semibold">
+                Add to Quote
+              </Button>
+            )}
+            {onTalkToExpert && (
+              <Button onClick={onTalkToExpert} variant="secondary" className="flex-1 py-3 font-semibold">
+                Talk to an Expert
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </Card>
   );

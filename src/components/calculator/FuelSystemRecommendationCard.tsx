@@ -14,7 +14,6 @@ interface FuelSystemRecommendationCardProps {
 
 export function FuelSystemRecommendationCard({
   fuelResult,
-  onProductClick,
   onAffiliateClick,
   eyebrow,
   variant = 'primary',
@@ -25,17 +24,13 @@ export function FuelSystemRecommendationCard({
   const headroomPercent = getHeadroomPercent(fuelSystem.maxHp, estimatedHp);
   const headroomStatus = calculateHeadroomStatus(headroomPercent);
   const ctaUrl = fuelSystem.link;
-  const ctaLabel = fuelSystem.source === 'customer' ? 'Add to Quote' : 'View Product';
+  const ctaLabel = 'View example listing';
   const alternativeMessage = comparisonHeadroomPercent === undefined
     ? undefined
     : getAlternativeMessage(comparisonHeadroomPercent, headroomPercent);
 
   const handleCtaClick = () => {
-    if (fuelSystem.source === 'customer') {
-      onProductClick?.(fuelSystem.id);
-    } else {
-      onAffiliateClick?.(fuelSystem.id);
-    }
+    onAffiliateClick?.(fuelSystem.id);
   };
 
   return (

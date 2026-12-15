@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { HeadroomStatus } from '@/lib/calculators/shared';
-import { getProductSourceLabel, getStatusStyles } from '@/lib/recommendationDisplay';
+import { getProductSourceLabel } from '@/lib/recommendationDisplay';
 import { ProductSource } from '@/types/products';
 
 interface ProductRecommendationCardProps {
@@ -34,7 +34,6 @@ export function ProductRecommendationCard({
   variant = 'primary',
   fitLabel,
 }: ProductRecommendationCardProps) {
-  const statusStyles = getStatusStyles(status);
   const isAffiliate = source === 'affiliate';
   const statusBadgeVariant = status === 'Excellent Fit'
     ? 'fit-excellent'
@@ -44,7 +43,7 @@ export function ProductRecommendationCard({
         ? 'fit-warning'
         : 'fit-danger';
 
-  const cta = ctaUrl && isAffiliate ? (
+  const cta = ctaUrl ? (
     <a
       href={ctaUrl}
       target="_blank"

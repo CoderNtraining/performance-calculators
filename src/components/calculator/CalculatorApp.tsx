@@ -2,6 +2,11 @@
 
 import { FormEvent, useState } from 'react';
 import { brandingConfig, getClientBrandName, getClientTagline } from '@/config/branding';
+import { track } from '@/lib/analytics';
+import { affiliateVendorLabel } from '@/config/affiliates';
+import { INJECTORS } from '@/data/injectors';
+import { FUEL_SYSTEMS } from '@/data/fuelSystems';
+import { TURBOS } from '@/data/turbos';
 import { formatDisplacementInput, formatNumber } from '@/lib/formatters';
 import { parseEngineDisplacement } from '@/lib/parsing';
 import { calculateRecommendations } from '@/lib/recommendation';
@@ -16,7 +21,6 @@ import { TurboRecommendationCard } from '@/components/calculator/TurboRecommenda
 import { TurboSpecFallbackCard } from '@/components/calculator/TurboSpecFallbackCard';
 import { WarningList } from '@/components/calculator/WarningList';
 import { BuildSummaryCard } from '@/components/calculator/BuildSummaryCard';
-import { LeadCapture } from '@/components/calculator/LeadCapture';
 import { NextSteps } from '@/components/calculator/NextSteps';
 import { WhyRecommended } from '@/components/calculator/WhyRecommended';
 import { Badge } from '@/components/ui/Badge';
@@ -47,7 +51,7 @@ function getToggleStyle(isActive: boolean): React.CSSProperties {
     : { color: 'var(--text-secondary)' };
 }
 
-export default function HomePage() {
+export function CalculatorApp() {
   const brandName = getClientBrandName();
   const poweredBy = brandingConfig.poweredByLabel;
   const isDemoMode = brandingConfig.demoMode;
@@ -63,26 +67,13 @@ export default function HomePage() {
     console.log('onCalculate', { input, result: calculationResult });
   };
 
-  const handleProductClick = (productId: string) => {
-    console.log('onProductClick', productId);
-  };
-
   const handleAffiliateClick = (productId: string) => {
-    console.log('onAffiliateClick', productId);
-  };
-
-  const handleLeadSubmit = (data: { name: string; email: string; notes?: string }) => {
-    console.log('onLeadSubmit', data);
-  };
-
-  const handleAddToQuote = () => {
-    console.log('onAddToQuote');
-    alert('Added to quote! (Demo functionality)');
-  };
-
-  const handleTalkToExpert = () => {
-    console.log('onTalkToExpert');
-    alert('Expert consultation request sent! (Demo functionality)');
+    const product = [...TURBOS, ...INJECTORS, ...FUEL_SYSTEMS].find((item) => item.id === productId);
+    track('affiliate_click', {
+      productId,
+      vendor: affiliateVendorLabel(product?.affiliateProvider),
+      surface: 'calculator',
+    });
   };
 
   function toggleMode(mode: CalculatorMode) {
@@ -149,7 +140,7 @@ export default function HomePage() {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {isDemoMode && <Badge variant="info">{brandingConfig.demoClientLogoLabel}</Badge>}
-                <Badge variant="info">{brandingConfig.demoCatalogLabel}</Badge>
+                <Badge variant="info">{isDemoMode ? brandingConfig.demoCatalogLabel : brandingConfig.consumerCatalogLabel}</Badge>
                 <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">{poweredBy}</span>
               </div>
               <div>
@@ -199,7 +190,7 @@ export default function HomePage() {
             onClick={() => setSizingMode('hp')}
             className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
             style={getToggleStyle(sizingMode === 'hp')}
-            aria-selected={sizingMode === 'hp'}
+            aria-pressed={sizingMode === 'hp'}
           >
             Size by HP Goal
           </button>
@@ -208,7 +199,7 @@ export default function HomePage() {
             onClick={() => setSizingMode('boost')}
             className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
             style={getToggleStyle(sizingMode === 'boost')}
-            aria-selected={sizingMode === 'boost'}
+            aria-pressed={sizingMode === 'boost'}
           >
             Size by Boost Goal
           </button>
@@ -230,7 +221,7 @@ export default function HomePage() {
                   onClick={() => toggleMode('turbo')}
                   className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
                   style={getToggleStyle(activeTab === 'turbo')}
-                  aria-selected={activeTab === 'turbo'}
+                  aria-pressed={activeTab === 'turbo'}
                 >
                   Turbo Sizing
                 </button>
@@ -239,7 +230,7 @@ export default function HomePage() {
                   onClick={() => toggleMode('fuel')}
                   className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
                   style={getToggleStyle(activeTab === 'fuel')}
-                  aria-selected={activeTab === 'fuel'}
+                  aria-pressed={activeTab === 'fuel'}
                 >
                   Fuel System
                 </button>
@@ -490,12 +481,7 @@ export default function HomePage() {
 
       {result && (
         <section className="space-y-10 pt-2">
-          <BuildSummaryCard
-            input={input}
-            result={result}
-            onAddToQuote={handleAddToQuote}
-            onTalkToExpert={handleTalkToExpert}
-          />
+          <BuildSummaryCard input={input} result={result} />
 
           <div className="space-y-6">
             <div className="space-y-1">
@@ -508,7 +494,6 @@ export default function HomePage() {
                 <TurboRecommendationCard
                   turbo={primaryTurbo}
                   requiredAirflow={result.turbo.requiredAirflowLbMin}
-                  onProductClick={handleProductClick}
                   onAffiliateClick={handleAffiliateClick}
                   eyebrow="Best-Fit Turbo"
                   variant="primary"
@@ -522,14 +507,12 @@ export default function HomePage() {
                 <div className="grid gap-4 xl:grid-cols-2">
                   <InjectorRecommendationCard
                     fuelResult={result.fuel}
-                    onProductClick={handleProductClick}
                     onAffiliateClick={handleAffiliateClick}
                     eyebrow="Best-Fit Injector"
                     variant="primary"
                   />
                   <FuelSystemRecommendationCard
                     fuelResult={result.fuel}
-                    onProductClick={handleProductClick}
                     onAffiliateClick={handleAffiliateClick}
                     eyebrow="Best-Fit Fuel System"
                     variant="primary"
@@ -549,7 +532,6 @@ export default function HomePage() {
               <TurboRecommendationCard
                 turbo={alternativeTurbo}
                 requiredAirflow={result.turbo.requiredAirflowLbMin}
-                onProductClick={handleProductClick}
                 onAffiliateClick={handleAffiliateClick}
                 eyebrow="Alternative Turbo"
                 variant="secondary"
@@ -568,7 +550,6 @@ export default function HomePage() {
                 {result.fuel.alternativeInjector && primaryInjectorHeadroom !== undefined && (
                   <InjectorRecommendationCard
                     fuelResult={{ ...result.fuel, injectorRecommendation: result.fuel.alternativeInjector }}
-                    onProductClick={handleProductClick}
                     onAffiliateClick={handleAffiliateClick}
                     eyebrow="Alternative Injector"
                     variant="secondary"
@@ -578,7 +559,6 @@ export default function HomePage() {
                 {result.fuel.alternativeFuelSystem && primaryFuelSystemHeadroom !== undefined && (
                   <FuelSystemRecommendationCard
                     fuelResult={{ ...result.fuel, fuelSystemRecommendation: result.fuel.alternativeFuelSystem }}
-                    onProductClick={handleProductClick}
                     onAffiliateClick={handleAffiliateClick}
                     eyebrow="Alternative Fuel System"
                     variant="secondary"
@@ -595,10 +575,6 @@ export default function HomePage() {
               <TurboSpecFallbackCard fallback={result.turbo.fallbackSpecs} />
             </div>
           )}
-
-          <div id="lead-capture">
-            <LeadCapture onLeadSubmit={handleLeadSubmit} />
-          </div>
 
           <NextSteps />
 

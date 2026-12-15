@@ -4,8 +4,16 @@ import { ReactNode } from 'react';
 import { brandingConfig } from '@/config/branding';
 
 export const metadata: Metadata = {
-  title: `${brandingConfig.productBrandName} Performance Calculator`,
-  description: 'Buyer-friendly turbo and fuel system recommendations for performance builds',
+  metadataBase: new URL(brandingConfig.canonicalBase),
+  title: {
+    default: `${brandingConfig.productBrandName} by Blackmon Creations`,
+    template: `%s · ${brandingConfig.productBrandName}`,
+  },
+  description: 'LS build planner with cited power ranges, plus turbo airflow and fuel calculators.',
+  openGraph: {
+    type: 'website',
+    siteName: brandingConfig.productBrandName,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

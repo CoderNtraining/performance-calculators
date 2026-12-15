@@ -35,7 +35,7 @@ export function getStatusStyles(status: HeadroomStatus) {
 }
 
 export function getProductSourceLabel(source: ProductSource) {
-  return source === 'customer' ? 'In-House Product' : 'Partner Product';
+  return source === 'customer' ? 'Example catalog' : 'Placeholder affiliate';
 }
 
 export function getSummaryConfidence(status: HeadroomStatus): string {
