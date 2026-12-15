@@ -15,7 +15,7 @@ import { explainInjectorDemand } from '@/lib/calculators/fuel';
 import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculators/shared';
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { listLimitFlags } from '@/lib/missingParts';
-import { lookupPowerRange, PowerRangeResult, SampleRange } from '@/lib/powerRange';
+import { lookupPowerRange, PowerRangeResult, SampleRange, citedDynoCopy } from '@/lib/powerRange';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct, TurboProduct } from '@/types/products';
@@ -156,15 +156,18 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   }
 
   const power = useMemo(() => lookupPowerRange(plan), [plan]);
-  const demand = useMemo(() => explainInjectorDemand({
-    horsepower: plan.goalHp,
-    horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
-    drivetrain: plan.drivetrain,
-    fuelType: plan.fuel,
-    cylinderCount: 8,
-    injectorDutyCycle: plan.dutyCycle,
-    baseFuelPressure: plan.railPsi,
-  }), [plan]);
+  const demand = useMemo(() => {
+    if (plan.goalHp === null) return null;
+    return explainInjectorDemand({
+      horsepower: plan.goalHp,
+      horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
+      drivetrain: plan.drivetrain,
+      fuelType: plan.fuel,
+      cylinderCount: 8,
+      injectorDutyCycle: plan.dutyCycle,
+      baseFuelPressure: plan.railPsi,
+    });
+  }, [plan]);
 
   const selectedInjector = INJECTORS.find((item) => item.id === plan.injectorId);
   const selectedPump = FUEL_SYSTEMS.find((item) => item.id === plan.pumpId);
@@ -182,7 +185,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
       maxRpm: plan.maxRpm,
       volumetricEfficiency: plan.volumetricEfficiency,
       horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
-      horsepower: plan.goalHp,
+      horsepower: plan.goalHp ?? 0,
       drivetrain: plan.drivetrain,
       fuelType: plan.fuel,
       baseFuelPressure: plan.railPsi,
@@ -197,14 +200,14 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
 
   const summaryLines = [
     `${vehicle.name} / ${engine.name}`,
-    `Goal: ${plan.goalHp} ${plan.basis} hp on ${plan.fuel === 'e85' ? 'E85' : 'pump gas'} (${plan.use})`,
+    `Goal: ${plan.goalHp === null ? 'not set' : plan.goalHp} ${plan.basis} hp on ${plan.fuel === 'e85' ? 'E85' : 'pump gas'} (${plan.use})`,
     `Cam ${plan.cam}, heads ${plan.heads}, intake ${plan.intake}, exhaust ${plan.exhaust}`,
     `Power adder: ${plan.powerAdder}${plan.powerAdder === 'none' ? '' : ` at ${plan.boostPsi} psi`}`,
     `Injectors: ${selectedInjector?.name ?? 'not selected'}`,
     `Pump: ${selectedPump?.name ?? 'not selected'}`,
     `Transmission: ${plan.transmission || 'not selected'}`,
-    `Calculator crank figure: ${Math.round(demand.estimatedCrankHp)} hp`,
-    `Calculator injector need: ${demand.requiredInjectorCcMin.toFixed(1)} cc`,
+    `Calculator crank figure: ${demand ? Math.round(demand.estimatedCrankHp) : 'no goal'} hp`,
+    `Calculator injector need: ${demand ? demand.requiredInjectorCcMin.toFixed(1) : 'no goal'} cc`,
   ];
 
   async function onShare() {
@@ -229,7 +232,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
     track('plan_completed', {
       vehicle: plan.vehicleId,
       engine: plan.engineId,
-      goalHp: plan.goalHp,
+      goalHp: plan.goalHp ?? 0,
       basis: plan.basis,
       fuel: plan.fuel,
       shop: shop?.slug ?? 'consumer',
@@ -245,7 +248,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
     });
   }
 
-  const injectorHeadroom = selectedInjector
+  const injectorHeadroom = selectedInjector && demand
     ? getHeadroomPercent(selectedInjector.cc, demand.requiredInjectorCcMin)
     : null;
   const suggestedTurbo = airflow?.recommendedTurbos[0];
@@ -300,7 +303,26 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
             </Select>
           </Field>
           <Field label="Horsepower goal">
-            <Input type="number" min={1} max={3000} value={plan.goalHp} onChange={(event) => update('goalHp', Number(event.target.value))} aria-label="Horsepower goal" />
+            <Input
+              type="number"
+              min={1}
+              max={3000}
+              value={plan.goalHp ?? ''}
+              onChange={(event) => {
+                const raw = event.target.value;
+                if (raw.trim() === '') {
+                  setPlan((current) => normalizePlan({ ...current, goalHp: null }));
+                  setCopied(false);
+                  return;
+                }
+                update('goalHp', Number(raw));
+              }}
+              aria-label="Horsepower goal"
+              aria-invalid={plan.goalHp === null}
+            />
+            {plan.goalHp === null && (
+              <span className="block text-xs text-[var(--warning)]" role="alert">Enter a horsepower goal from 1 to 3000.</span>
+            )}
           </Field>
           <Field label="Horsepower basis">
             <Select value={plan.basis} onChange={(event) => update('basis', event.target.value as BuildPlan['basis'])} aria-label="Horsepower basis">
@@ -438,18 +460,20 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
           <div className="mt-5 space-y-6">
             {power.headline ? (
               <RangeBlock
-                title="Cited dyno range"
+                title={citedDynoCopy(power.headline.samples.length, plan.basis).title}
                 range={power.headline}
-                note={`Estimate from ${power.headline.samples.length} cited ${plan.basis === 'wheel' ? 'wheel' : 'engine-dyno'} result${power.headline.samples.length === 1 ? '' : 's'} that match this fuel. Your engine can land outside this span.`}
+                note={citedDynoCopy(power.headline.samples.length, plan.basis).note}
               />
             ) : (
               <p className="text-sm leading-6 text-[var(--text-secondary)]">{power.emptyMessage}</p>
             )}
             {power.fuelUnstated && (
               <RangeBlock
-                title="Same parts, fuel not stated"
+                title={power.fuelUnstated.samples.length === 1 ? '1 cited build, fuel not stated' : 'Same parts, fuel not stated'}
                 range={power.fuelUnstated}
-                note="These pulls match the engine and parts, but the source does not name the fuel. They are not a pump-gas or E85 range."
+                note={power.fuelUnstated.samples.length === 1
+                  ? 'This pull matches the engine and parts, but the source does not name the fuel. It is not a pump-gas or E85 result.'
+                  : 'These pulls match the engine and parts, but the source does not name the fuel. They are not a pump-gas or E85 range.'}
               />
             )}
             {power.otherBasis.length > 0 && (
@@ -502,20 +526,26 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card variant="recommendation-primary">
             <h2 className="text-xl font-bold">Fuel check</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-              The fuel calculator puts this goal at {Math.round(demand.estimatedCrankHp)} crank hp
-              {plan.basis === 'wheel' ? ' after its drivetrain-loss assumption' : ''}.
-              At {plan.dutyCycle}% duty and {plan.railPsi} psi, it asks for {demand.requiredInjectorCcMin.toFixed(1)} cc per injector
-              ({demand.lbHrPerInjector.toFixed(1)} lb/hr at {demand.ratedPressurePsi} psi, then corrected and given a 10% margin).
-              BSFC used: {demand.bsfc}.
-            </p>
-            {selectedInjector && injectorHeadroom !== null ? (
-              <p className="mt-3 text-sm font-medium">
-                {selectedInjector.name}: {calculateHeadroomStatus(injectorHeadroom)} ({formatHeadroomPercent(injectorHeadroom)} versus the calculator).
-                The catalog cc is an existing example value, not a new flow test.
-              </p>
+            {demand ? (
+              <>
+                <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                  The fuel calculator puts this goal at {Math.round(demand.estimatedCrankHp)} crank hp
+                  {plan.basis === 'wheel' ? ' after its drivetrain-loss assumption' : ''}.
+                  At {plan.dutyCycle}% duty and {plan.railPsi} psi, it asks for {demand.requiredInjectorCcMin.toFixed(1)} cc per injector
+                  ({demand.lbHrPerInjector.toFixed(1)} lb/hr at {demand.ratedPressurePsi} psi, then corrected and given a 10% margin).
+                  BSFC used: {demand.bsfc}.
+                </p>
+                {selectedInjector && injectorHeadroom !== null ? (
+                  <p className="mt-3 text-sm font-medium">
+                    {selectedInjector.name}: {calculateHeadroomStatus(injectorHeadroom)} ({formatHeadroomPercent(injectorHeadroom)} versus the calculator).
+                    The catalog cc is an existing example value, not a new flow test.
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm text-[var(--text-secondary)]">No injector is selected, so there is no fit label yet.</p>
+                )}
+              </>
             ) : (
-              <p className="mt-3 text-sm text-[var(--text-secondary)]">No injector is selected, so there is no fit label yet.</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--warning)]" role="alert">Enter a horsepower goal from 1 to 3000. The fuel check waits until there is a goal.</p>
             )}
           </Card>
           <Card variant="recommendation-primary">

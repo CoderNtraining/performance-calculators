@@ -38,6 +38,20 @@ export function camFromPlan(plan: Pick<BuildPlan, 'cam'>): 'stock' | 'not_stock'
   return plan.cam === 'stock' ? 'stock' : 'not_stock';
 }
 
+export function citedDynoCopy(count: number, basis: 'crank' | 'wheel'): { title: string; note: string } {
+  const kind = basis === 'wheel' ? 'wheel-dyno' : 'engine-dyno';
+  if (count === 1) {
+    return {
+      title: '1 cited build',
+      note: `One cited ${kind} result matches this fuel. This is a single pull, not a range. Your engine can land elsewhere.`,
+    };
+  }
+  return {
+    title: 'Cited dyno range',
+    note: `Estimate from ${count} cited ${kind} results that match this fuel. Your engine can land outside this span.`,
+  };
+}
+
 export function rangeOf(samples: CitedBuild[]): SampleRange | null {
   if (samples.length === 0) return null;
   const torques = samples.flatMap((sample) => (sample.torqueLbFt === undefined ? [] : [sample.torqueLbFt]));

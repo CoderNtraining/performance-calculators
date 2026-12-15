@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePlan, encodePlan, normalizePlan, planFromSearchParams } from '@/lib/buildState';
+import { decodePlan, encodePlan, normalizePlan, planFromSearchParams, planToSearchParams, sharePath } from '@/lib/buildState';
 import { buildLeadMailto } from '@/lib/leadMail';
 
 describe('share links', () => {
@@ -25,6 +25,50 @@ describe('share links', () => {
     expect(plan.vehicleId).toBe('silverado');
     expect(plan.engineId).toBe('l83');
     expect(plan.goalHp).toBe(500);
+  });
+
+  it('keeps an empty horsepower goal empty', () => {
+    expect(normalizePlan({ goalHp: null }).goalHp).toBeNull();
+    expect(normalizePlan({ goalHp: 0 }).goalHp).toBeNull();
+    expect(planFromSearchParams(new URLSearchParams('goal=')).goalHp).toBeNull();
+  });
+
+  it('keeps duty, rail pressure, redline, and VE on a short goal link', () => {
+    const params = new URLSearchParams('goal=600&duty=70&rail=58&rpm=7200&ve=95&boost=0');
+    const plan = planFromSearchParams(params);
+    expect(plan.goalHp).toBe(600);
+    expect(plan.dutyCycle).toBe(70);
+    expect(plan.railPsi).toBe(58);
+    expect(plan.maxRpm).toBe(7200);
+    expect(plan.volumetricEfficiency).toBe(95);
+    expect(plan.boostPsi).toBe(0);
+
+    const shared = planToSearchParams(normalizePlan({
+      goalHp: 600,
+      dutyCycle: 70,
+      railPsi: 58,
+      maxRpm: 7200,
+      volumetricEfficiency: 95,
+      powerAdder: 'turbo',
+      boostPsi: 0,
+    }));
+    expect(shared.get('duty')).toBe('70');
+    expect(shared.get('rail')).toBe('58');
+    expect(shared.get('rpm')).toBe('7200');
+    expect(shared.get('ve')).toBe('95');
+    expect(shared.get('boost')).toBe('0');
+    const restored = planFromSearchParams(shared);
+    expect(restored.dutyCycle).toBe(70);
+    expect(restored.railPsi).toBe(58);
+    expect(restored.maxRpm).toBe(7200);
+    expect(restored.volumetricEfficiency).toBe(95);
+    expect(restored.boostPsi).toBe(0);
+
+    const path = sharePath(restored, '/');
+    expect(path).toContain('duty=70');
+    expect(path).toContain('rail=58');
+    expect(path).toContain('rpm=7200');
+    expect(path).toContain('ve=95');
   });
 });
 

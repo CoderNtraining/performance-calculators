@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import { questions } from '@/data/questions';
+import { pageMetadata } from '@/lib/pageMetadata';
 
-export const metadata: Metadata = {
-  title: 'LS build questions',
-  description: 'Injector, fuel pump, and turbo airflow answers computed by the BuildIQ calculators.',
-};
+export const metadata = pageMetadata(
+  '/questions/',
+  'LS build questions',
+  'Injector, fuel pump, and turbo airflow answers computed by the BuildIQ calculators.',
+);
 
 export default function QuestionsPage() {
   return (

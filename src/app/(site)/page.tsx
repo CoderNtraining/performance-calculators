@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
-import type { Metadata } from 'next';
 import { Planner } from '@/components/planner/Planner';
+import { pageMetadata } from '@/lib/pageMetadata';
 
-export const metadata: Metadata = {
-  title: 'LS build planner',
-  description: 'Free LS build planner from BuildIQ by Blackmon Creations. Cited power ranges, plus the fuel and airflow calculators.',
-};
+export const metadata = pageMetadata(
+  '/',
+  'LS build planner',
+  'Free LS build planner from BuildIQ by Blackmon Creations. Cited power ranges, plus the fuel and airflow calculators.',
+);
 
 export default function HomePage() {
   return (

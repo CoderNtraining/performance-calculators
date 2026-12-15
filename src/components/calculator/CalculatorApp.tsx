@@ -140,7 +140,7 @@ export function CalculatorApp() {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {isDemoMode && <Badge variant="info">{brandingConfig.demoClientLogoLabel}</Badge>}
-                <Badge variant="info">{brandingConfig.demoCatalogLabel}</Badge>
+                <Badge variant="info">{isDemoMode ? brandingConfig.demoCatalogLabel : brandingConfig.consumerCatalogLabel}</Badge>
                 <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">{poweredBy}</span>
               </div>
               <div>

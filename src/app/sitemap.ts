@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { brandingConfig } from '@/config/branding';
 import { questions } from '@/data/questions';
 import { shops } from '@/config/shops';
 
 export const dynamic = 'force-static';
 
-const BASE = 'https://buildiq.blackmoncreations.com';
+const BASE = brandingConfig.canonicalBase;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

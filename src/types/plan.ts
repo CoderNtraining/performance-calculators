@@ -12,7 +12,7 @@ export interface BuildPlan {
   v: 1;
   vehicleId: string;
   engineId: string;
-  goalHp: number;
+  goalHp: number | null;
   basis: PowerBasis;
   fuel: PlanFuel;
   use: PlanUse;

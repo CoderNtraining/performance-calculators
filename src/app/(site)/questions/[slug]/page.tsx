@@ -6,6 +6,7 @@ import { explainInjectorDemand } from '@/lib/calculators/fuel';
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { listLimitFlags } from '@/lib/missingParts';
 import { normalizePlan } from '@/lib/buildState';
+import { pageMetadata } from '@/lib/pageMetadata';
 
 export function generateStaticParams() {
   return questions.map((question) => ({ slug: question.slug }));
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const question = getQuestion(slug);
   if (!question) return { title: 'Question not found' };
-  return { title: question.title, description: question.description };
+  return pageMetadata(`/questions/${question.slug}/`, question.title, question.description);
 }
 
 function FuelAnswer({ question }: { question: QuestionSpec }) {
@@ -76,7 +77,7 @@ function ChecklistAnswer() {
     powerAdder: 'none',
   });
   const demand = explainInjectorDemand({
-    horsepower: plan.goalHp,
+    horsepower: plan.goalHp ?? 500,
     horsepowerType: 'crank',
     drivetrain: plan.drivetrain,
     fuelType: plan.fuel,

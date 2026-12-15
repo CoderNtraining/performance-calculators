@@ -26,6 +26,16 @@ export function listLimitFlags(
   injector: InjectorProduct | undefined,
   pump: FuelSystemProduct | undefined,
 ): LimitFlag[] {
+  const flags: LimitFlag[] = [];
+  if (plan.goalHp === null) {
+    return [{
+      id: 'goal-missing',
+      severity: 'missing',
+      title: 'Horsepower goal is empty',
+      detail: 'Enter a goal from 1 to 3000 hp. Fuel and limit checks wait until there is a goal.',
+    }];
+  }
+
   const demand = explainInjectorDemand({
     horsepower: plan.goalHp,
     horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
@@ -35,7 +45,6 @@ export function listLimitFlags(
     injectorDutyCycle: plan.dutyCycle,
     baseFuelPressure: plan.railPsi,
   });
-  const flags: LimitFlag[] = [];
   const crankText = `${Math.round(demand.estimatedCrankHp)} crank hp`;
 
   if (!injector) {
@@ -60,6 +69,13 @@ export function listLimitFlags(
       severity: 'missing',
       title: 'Fuel pump is not selected',
       detail: `The fuel calculator's crank figure for this goal is ${crankText}. Pick a pump the manufacturer rates for at least that on this fuel. This dataset has no cited pump-flow test for the goal.`,
+    });
+  } else if (pump.maxHp < demand.estimatedCrankHp) {
+    flags.push({
+      id: 'pump-short',
+      severity: 'limit',
+      title: 'Selected pump is short of the goal',
+      detail: `${pump.name} is stored at ${pump.maxHp} hp in the example catalog. The fuel calculator puts this goal at ${crankText}. That stored ceiling is below the goal.`,
     });
   } else {
     flags.push({

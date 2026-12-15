@@ -22,17 +22,7 @@ export function ShopLeadForm({
   const [notes, setNotes] = useState('');
   const [opened, setOpened] = useState(false);
 
-  if (!shop.leadEmail) {
-    return (
-      <Card variant="informational">
-        <h2 className="text-lg font-semibold">Shop lead form</h2>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-          {shop.name} does not have a lead email in the shop config, so this form does not send anything.
-          Add <code>leadEmail</code> for this shop when the address is known. No message is stored.
-        </p>
-      </Card>
-    );
-  }
+  if (!shop.leadEmail) return null;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();

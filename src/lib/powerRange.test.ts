@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CITED_BUILDS } from '@/data/citedBuilds';
 import { DEFAULT_PLAN } from '@/lib/buildState';
-import { lookupPowerRange } from '@/lib/powerRange';
+import { lookupPowerRange, citedDynoCopy } from '@/lib/powerRange';
 import { BuildPlan } from '@/types/plan';
 
 function plan(overrides: Partial<BuildPlan>): BuildPlan {
@@ -17,6 +17,16 @@ describe('cited build dataset', () => {
       expect(build.summary.length).toBeGreaterThan(20);
       expect(build.checkedOn).toBe('2026-12-15');
     }
+  });
+});
+
+describe('cited sample labels', () => {
+  it('does not call one pull a range', () => {
+    expect(citedDynoCopy(1, 'crank').title).toBe('1 cited build');
+    expect(citedDynoCopy(1, 'crank').note).toMatch(/One cited engine-dyno result matches/);
+    expect(citedDynoCopy(1, 'crank').note).not.toMatch(/that match/);
+    expect(citedDynoCopy(2, 'crank').title).toBe('Cited dyno range');
+    expect(citedDynoCopy(2, 'crank').note).toMatch(/2 cited engine-dyno results that match/);
   });
 });
 

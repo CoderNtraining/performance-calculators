@@ -1,4 +1,6 @@
 import { CalculationInput } from '@/types/calculator';
+import { normalizePlan, planToSearchParams } from '@/lib/buildState';
+import { BuildPlan } from '@/types/plan';
 
 export interface QuestionSpec {
   slug: string;
@@ -8,6 +10,12 @@ export interface QuestionSpec {
   /** Planner query string. Numbers on the page come from the calculators, not from this copy. */
   plannerHref: string;
   input: CalculationInput;
+}
+
+function questionHref(partial: Partial<BuildPlan>): string {
+  const params = planToSearchParams(normalizePlan(partial));
+  params.set('from', 'question');
+  return `/?${params.toString()}`;
 }
 
 const fuelBase = {
@@ -29,7 +37,17 @@ export const questions: QuestionSpec[] = [
     title: 'Injector size for a 600 hp LS',
     description: 'Fuel-calculator result for 600 crank horsepower on a pump-gas LS, with the duty cycle and rail pressure used to get there.',
     kind: 'fuel',
-    plannerHref: '/?vehicle=ls-swap&engine=lm7&goal=600&basis=crank&fuel=pump_gas&from=question',
+    plannerHref: questionHref({
+      vehicleId: 'ls-swap',
+      engineId: 'lm7',
+      goalHp: 600,
+      basis: 'crank',
+      fuel: 'pump_gas',
+      dutyCycle: 85,
+      railPsi: 43.5,
+      maxRpm: 6500,
+      volumetricEfficiency: 90,
+    }),
     input: {
       ...fuelBase,
       horsepowerType: 'crank',
@@ -42,7 +60,17 @@ export const questions: QuestionSpec[] = [
     title: 'Injector size for a 600 hp LS on E85',
     description: 'Same 600 crank-horsepower LS goal on E85, using the fuel calculator\'s E85 brake-specific fuel consumption.',
     kind: 'fuel',
-    plannerHref: '/?vehicle=ls-swap&engine=lm7&goal=600&basis=crank&fuel=e85&from=question',
+    plannerHref: questionHref({
+      vehicleId: 'ls-swap',
+      engineId: 'lm7',
+      goalHp: 600,
+      basis: 'crank',
+      fuel: 'e85',
+      dutyCycle: 85,
+      railPsi: 43.5,
+      maxRpm: 6500,
+      volumetricEfficiency: 90,
+    }),
     input: {
       ...fuelBase,
       horsepowerType: 'crank',
@@ -55,7 +83,17 @@ export const questions: QuestionSpec[] = [
     title: 'Fuel pump for an E85 LS',
     description: 'What the fuel calculator requires a pump to support for a 500 crank-horsepower E85 LS. No uncited pump flow is stated.',
     kind: 'fuel',
-    plannerHref: '/?vehicle=ls-swap&engine=lm7&goal=500&basis=crank&fuel=e85&from=question',
+    plannerHref: questionHref({
+      vehicleId: 'ls-swap',
+      engineId: 'lm7',
+      goalHp: 500,
+      basis: 'crank',
+      fuel: 'e85',
+      dutyCycle: 85,
+      railPsi: 43.5,
+      maxRpm: 6500,
+      volumetricEfficiency: 90,
+    }),
     input: {
       ...fuelBase,
       horsepowerType: 'crank',
@@ -68,7 +106,19 @@ export const questions: QuestionSpec[] = [
     title: 'Turbo airflow for a 5.3',
     description: 'Required turbo airflow from the existing airflow calculator for a 5.3L at a stated boost, redline, and volumetric efficiency.',
     kind: 'airflow',
-    plannerHref: '/?vehicle=ls-swap&engine=lm7&goal=500&basis=crank&fuel=pump_gas&adder=turbo&boost=10&from=question',
+    plannerHref: questionHref({
+      vehicleId: 'ls-swap',
+      engineId: 'lm7',
+      goalHp: 500,
+      basis: 'crank',
+      fuel: 'pump_gas',
+      powerAdder: 'turbo',
+      boostPsi: 10,
+      dutyCycle: 85,
+      railPsi: 43.5,
+      maxRpm: 6500,
+      volumetricEfficiency: 90,
+    }),
     input: {
       selectedModes: ['turbo'],
       sizingMode: 'boost',
@@ -90,7 +140,17 @@ export const questions: QuestionSpec[] = [
     title: 'What else an LS swap needs at 500 hp',
     description: 'Supporting-parts flags for a 500 crank-horsepower 5.3 swap, using calculator output where there is a number and a checklist where there is not.',
     kind: 'checklist',
-    plannerHref: '/?vehicle=ls-swap&engine=lm7&goal=500&basis=crank&fuel=pump_gas&from=question',
+    plannerHref: questionHref({
+      vehicleId: 'ls-swap',
+      engineId: 'lm7',
+      goalHp: 500,
+      basis: 'crank',
+      fuel: 'pump_gas',
+      dutyCycle: 85,
+      railPsi: 43.5,
+      maxRpm: 6500,
+      volumetricEfficiency: 90,
+    }),
     input: {
       ...fuelBase,
       selectedModes: ['fuel', 'turbo'],
