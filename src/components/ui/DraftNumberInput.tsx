@@ -19,6 +19,7 @@ export function DraftNumberInput({
   placeholder,
   blankUses,
   note = null,
+  error = false,
 }: {
   id: string;
   value: number | null;
@@ -28,8 +29,10 @@ export function DraftNumberInput({
   invalid?: boolean;
   placeholder?: string;
   blankUses?: string;
-  /** Range, zero, or negative note. Rendered in the same message element as an invalid entry. */
+  /** Shown under the field and tied with aria-describedby. */
   note?: string | null;
+  /** True when the note means the value is rejected. Advisory notes stay tied but are not aria-invalid. */
+  error?: boolean;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalidText, setInvalidText] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function DraftNumberInput({
   const message = invalidText !== null
     ? invalidNumberMessage(invalidText, blankUses ?? 'the usual value')
     : note;
-  const isInvalid = invalidText !== null || invalid || Boolean(note);
+  const isInvalid = invalidText !== null || invalid || (Boolean(note) && error);
 
   return (
     <div className="space-y-2">

@@ -121,7 +121,7 @@ export function sectionSummary(sectionId: string, plan: BuildPlan): string {
     case 'engine-parts': {
       const adder = plan.powerAdder === 'none'
         ? 'no power adder'
-        : `${plan.powerAdder} at ${plan.boostPsi === null ? 'boost not set' : `${plan.boostPsi} psi`}`;
+        : `${plan.powerAdder} at ${plan.boostPsi === null ? '8 psi' : `${plan.boostPsi} psi`}`;
       return `${plan.cam} cam · ${plan.heads} heads · ${adder}`;
     }
     case 'fuel-system': {

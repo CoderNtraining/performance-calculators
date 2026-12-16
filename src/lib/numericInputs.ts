@@ -58,63 +58,68 @@ export function boostForMath(value: number | null): number | null {
   return value;
 }
 
-/** Negative boost falls back to the planner default so it is not treated as 0 psi. */
-export function boostPsiUsed(value: number | null, whenNegative = 8): number {
-  if (value !== null && Number.isFinite(value) && value < 0) return whenNegative;
-  return boostForMath(value) ?? 0;
+/**
+ * Blank, rejected text (stored as null), and negative boost use 8 psi.
+ * An explicit 0 stays 0. A positive number is used as entered.
+ */
+export function boostPsiUsed(value: number | null, whenMissing = 8): number {
+  if (value !== null && Number.isFinite(value) && value >= 0) return value;
+  return whenMissing;
 }
 
-export function railWarning(value: number | null): string | null {
+export type NumericNote = { message: string; error: boolean };
+
+export function railWarning(value: number | null): NumericNote | null {
   if (value === null) return null;
   if (!Number.isFinite(value) || value <= 0) {
-    return '0 psi and negative pressures are not used. The calculator is using the 43.5 psi injector rating. The text you typed is unchanged.';
+    return { error: true, message: '0 psi and negative pressures are not used. The calculator is using the 43.5 psi injector rating. The text you typed is unchanged.' };
   }
   if (value < RAIL_USUAL_MIN_PSI || value > RAIL_USUAL_MAX_PSI) {
-    return 'Kept as entered. Port injection is often 43.5–70 psi, and returnless systems are often near 58 psi. Boost-referenced and direct-injection rails can sit outside 20–150 psi.';
+    return { error: false, message: 'Kept as entered. Port injection is often 43.5–70 psi, and returnless systems are often near 58 psi. Boost-referenced and direct-injection rails can sit outside 20–150 psi.' };
   }
   return null;
 }
 
-export function dutyWarning(value: number | null): string | null {
+export function dutyWarning(value: number | null): NumericNote | null {
   if (value === null) return null;
   if (!Number.isFinite(value) || value <= 0) {
-    return '0% and negative duty are not used. The calculator is using 85%. The text you typed is unchanged.';
+    return { error: true, message: '0% and negative duty are not used. The calculator is using 85%. The text you typed is unchanged.' };
   }
   if (value < 50 || value > 100) {
-    return 'Kept as entered. Injector duty is often 65–85%. The calculator uses this number as entered.';
+    return { error: false, message: 'Kept as entered. Injector duty is often 65–85%. The calculator uses this number as entered.' };
   }
   return null;
 }
 
-export function rpmWarning(value: number | null): string | null {
+export function rpmWarning(value: number | null): NumericNote | null {
   if (value === null) return null;
   if (!Number.isFinite(value) || value <= 0) {
-    return '0 rpm and negative redline are not used. The calculator is using 6,500 rpm. The text you typed is unchanged.';
+    return { error: true, message: '0 rpm and negative redline are not used. The calculator is using 6,500 rpm. The text you typed is unchanged.' };
   }
   if (value < 1000 || value > 12000) {
-    return 'Kept as entered. Airflow math usually uses a redline from 1,000 to 12,000 rpm.';
+    return { error: false, message: 'Kept as entered. Airflow math usually uses a redline from 1,000 to 12,000 rpm.' };
   }
   return null;
 }
 
-export function veWarning(value: number | null): string | null {
+export function veWarning(value: number | null): NumericNote | null {
   if (value === null) return null;
   if (!Number.isFinite(value) || value <= 0) {
-    return '0% and negative volumetric efficiency are not used. The calculator is using 90%. The text you typed is unchanged.';
+    return { error: true, message: '0% and negative volumetric efficiency are not used. The calculator is using 90%. The text you typed is unchanged.' };
   }
   if (value < 40 || value > 120) {
-    return 'Kept as entered. Volumetric efficiency for these calculators is often 40–120%.';
+    return { error: false, message: 'Kept as entered. Volumetric efficiency for these calculators is often 40–120%.' };
   }
   return null;
 }
 
-export function boostWarning(value: number | null): string | null {
+export function boostWarning(value: number | null): NumericNote | null {
   if (value === null) return null;
   if (value < 0) {
-    return 'Negative boost isn’t used, and it is not treated as 0 psi. The calculator is still using 8 psi. The text you typed is unchanged.';
+    return { error: true, message: 'Negative boost isn’t used, and it is not treated as 0 psi. The calculator is still using 8 psi. The text you typed is unchanged.' };
   }
   if (value > 45) {
-    return 'Kept as entered. Street boost is often under 45 psi. The calculator uses this number as entered.';
+    return { error: false, message: 'Kept as entered. Street boost is often under 45 psi. The calculator uses this number as entered.' };
   }
   return null;
 }

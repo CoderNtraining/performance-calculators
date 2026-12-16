@@ -106,12 +106,12 @@ export function listLimitFlags(
     });
   }
 
-  if (plan.powerAdder !== 'none' && (plan.boostPsi === null || plan.boostPsi === 0)) {
+  if (plan.powerAdder !== 'none' && plan.boostPsi === 0) {
     flags.push({
       id: 'boost-missing',
       severity: 'missing',
-      title: 'Boost is not set',
-      detail: 'Airflow sizing needs a boost pressure. The turbo calculator is not run until boost is greater than 0.',
+      title: 'Boost is 0',
+      detail: 'Airflow sizing needs a boost pressure above 0. Blank uses 8 psi. An entered 0 does not.',
     });
   }
 

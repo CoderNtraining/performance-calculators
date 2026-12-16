@@ -74,6 +74,20 @@ describe('dyno match estimate', () => {
     expect(estimatePower(dyno).matchPercent).toBeGreaterThan(estimatePower(untuned).matchPercent);
   });
 
+  it('uses 8 psi for blank and rejected boost, and keeps an entered 0', () => {
+    const atEight = estimatePower(normalizePlan({ powerAdder: 'turbo', boostPsi: 8 }));
+    const blank = estimatePower(normalizePlan({ powerAdder: 'turbo', boostPsi: null }));
+    const negative = estimatePower(normalizePlan({ powerAdder: 'turbo', boostPsi: -5 }));
+    const zero = estimatePower(normalizePlan({ powerAdder: 'turbo', boostPsi: 0 }));
+    expect(blank.horsepowerMin).toBe(atEight.horsepowerMin);
+    expect(negative.horsepowerMin).toBe(atEight.horsepowerMin);
+    expect(blank.matchPercent).toBe(atEight.matchPercent);
+    expect(zero.horsepowerMin).not.toBe(atEight.horsepowerMin);
+    expect(ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: null }))).toBe(
+      ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: 8 })),
+    );
+  });
+
   it('falls back to the airflow rule of thumb with the disclaimer when nothing is close', () => {
     const plan = normalizePlan({
       vehicleId: 'camaro',

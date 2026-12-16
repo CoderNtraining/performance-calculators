@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { brandingConfig, getClientBrandName, getClientTagline } from '@/config/branding';
 import { track } from '@/lib/analytics';
 import { affiliateVendorLabel } from '@/config/affiliates';
@@ -12,9 +12,9 @@ import { parseEngineDisplacement } from '@/lib/parsing';
 import { calculateRecommendations } from '@/lib/recommendation';
 import { formatInjectorCc } from '@/lib/calculators/shared';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
-import { validateInputs } from '@/lib/validation';
+import { CALCULATOR_ADVANCED_FIELDS, calculatorFieldErrors, validateInputs } from '@/lib/validation';
 import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
-import { CalculationInput, CalculatorMode, CalculationResult, NumericCalculationInput, SizingMode } from '@/types/calculator';
+import { CalculationInput, CalculatorMode, CalculationResult, NumericCalculationInput } from '@/types/calculator';
 import { FieldRow } from '@/components/calculator/FieldRow';
 import { FuelSystemRecommendationCard } from '@/components/calculator/FuelSystemRecommendationCard';
 import { InjectorRecommendationCard } from '@/components/calculator/InjectorRecommendationCard';
@@ -59,10 +59,10 @@ export function CalculatorApp() {
 
   const [input, setInput] = useState<CalculationInput>(DEFAULT_INPUT);
   const [activeTab, setActiveTab] = useState<CalculatorMode>('turbo');
-  const [sizingMode, setSizingMode] = useState<SizingMode>('hp');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [result, setResult] = useState<CalculationResult | null>(null);
+  const focusFieldId = useRef<string | null>(null);
 
   const handleCalculate = (calculationResult: CalculationResult) => {
     console.log('onCalculate', { input, result: calculationResult });
@@ -82,12 +82,18 @@ export function CalculatorApp() {
     setInput((prev: CalculationInput) => ({ ...prev, selectedModes: [mode] }));
   }
 
+  const fieldErrors = calculatorFieldErrors(input);
+  const noteFor = (id: string) => fieldErrors.find((error) => error.id === id)?.message ?? null;
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const validationErrors = validateInputs(input);
     setErrors(validationErrors);
     if (validationErrors.length) {
       setResult(null);
+      const first = calculatorFieldErrors(input)[0];
+      focusFieldId.current = first?.id ?? null;
+      if (first && CALCULATOR_ADVANCED_FIELDS.has(first.id)) setShowAdvanced(true);
       return;
     }
 
@@ -105,10 +111,18 @@ export function CalculatorApp() {
     handleCalculate(calculationResult);
   }
 
+  useEffect(() => {
+    const id = focusFieldId.current;
+    if (!id) return;
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.focus();
+    focusFieldId.current = null;
+  });
+
   function onReset() {
     setInput(DEFAULT_INPUT);
     setActiveTab('turbo');
-    setSizingMode('hp');
     setShowAdvanced(false);
     setErrors([]);
     setResult(null);
@@ -197,19 +211,19 @@ export function CalculatorApp() {
         >
           <button
             type="button"
-            onClick={() => setSizingMode('hp')}
+            onClick={() => setInput((prev: CalculationInput) => ({ ...prev, sizingMode: 'hp' }))}
             className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
-            style={getToggleStyle(sizingMode === 'hp')}
-            aria-pressed={sizingMode === 'hp'}
+            style={getToggleStyle(input.sizingMode === 'hp')}
+            aria-pressed={input.sizingMode === 'hp'}
           >
             Size by HP Goal
           </button>
           <button
             type="button"
-            onClick={() => setSizingMode('boost')}
+            onClick={() => setInput((prev: CalculationInput) => ({ ...prev, sizingMode: 'boost' }))}
             className="rounded-xl px-4 py-2.5 transition duration-150 hover:text-[var(--text-primary)]"
-            style={getToggleStyle(sizingMode === 'boost')}
-            aria-pressed={sizingMode === 'boost'}
+            style={getToggleStyle(input.sizingMode === 'boost')}
+            aria-pressed={input.sizingMode === 'boost'}
           >
             Size by Boost Goal
           </button>
@@ -275,7 +289,7 @@ export function CalculatorApp() {
                   </div>
                 </FieldRow>
 
-                {(activeTab === 'fuel' || (activeTab === 'turbo' && sizingMode === 'hp')) && (
+                {(activeTab === 'fuel' || (activeTab === 'turbo' && input.sizingMode === 'hp')) && (
                   <FieldRow label="Horsepower" info="Target power value for this build.">
                     <div className="grid grid-cols-2 gap-2">
                       <DraftNumberInput
@@ -283,7 +297,8 @@ export function CalculatorApp() {
                         label="Horsepower"
                         allowDecimal={false}
                         value={input.horsepower}
-                        note={input.horsepower !== null && input.horsepower <= 0 ? 'Horsepower must be greater than 0. This number is kept and is not used.' : null}
+                        note={noteFor('calculator-horsepower')}
+                        error={Boolean(noteFor('calculator-horsepower'))}
                         blankUses="no horsepower"
                         onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: value }))}
                       />
@@ -299,7 +314,7 @@ export function CalculatorApp() {
                   </FieldRow>
                 )}
 
-                {activeTab === 'turbo' && sizingMode === 'hp' && (
+                {activeTab === 'turbo' && input.sizingMode === 'hp' && (
                   <FieldRow label="Drivetrain" info="Used to approximate crank-to-wheel conversion for RWHP.">
                     <Select
                       value={input.drivetrain}
@@ -311,13 +326,14 @@ export function CalculatorApp() {
                   </FieldRow>
                 )}
 
-                {activeTab === 'turbo' && sizingMode === 'boost' && (
+                {activeTab === 'turbo' && input.sizingMode === 'boost' && (
                   <FieldRow label="Boost Pressure (PSI)" info="Target manifold pressure above atmospheric pressure.">
                     <DraftNumberInput
                       id="calculator-boost"
                       label="Boost pressure"
                       value={input.boostPsi}
-                      note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                      note={noteFor('calculator-boost')}
+                      error={Boolean(noteFor('calculator-boost'))}
                       blankUses="no boost"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                     />
@@ -357,7 +373,8 @@ export function CalculatorApp() {
                       label="Cylinder count"
                       allowDecimal={false}
                       value={input.cylinderCount}
-                      note={input.cylinderCount !== null && input.cylinderCount < 1 ? 'Cylinder count must be greater than 0. This number is kept and is not used.' : null}
+                      note={noteFor('calculator-cylinders')}
+                      error={Boolean(noteFor('calculator-cylinders'))}
                       blankUses="no cylinder count"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, cylinderCount: value }))}
                     />
@@ -369,7 +386,8 @@ export function CalculatorApp() {
                       label="Max RPM"
                       allowDecimal={false}
                       value={input.maxRpm}
-                      note={input.maxRpm !== null && input.maxRpm <= 0 ? 'Max RPM must be greater than 0. This number is kept and is not used.' : null}
+                      note={noteFor('calculator-rpm')}
+                      error={Boolean(noteFor('calculator-rpm'))}
                       blankUses="no redline"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, maxRpm: value }))}
                     />
@@ -391,7 +409,8 @@ export function CalculatorApp() {
                         id="calculator-ve"
                         label="Volumetric efficiency"
                         value={input.volumetricEfficiency}
-                        note={input.volumetricEfficiency !== null && input.volumetricEfficiency <= 0 ? 'Volumetric efficiency must be greater than 0. This number is kept and is not used.' : null}
+                        note={noteFor('calculator-ve')}
+                        error={Boolean(noteFor('calculator-ve'))}
                         blankUses="90% volumetric efficiency"
                         onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, volumetricEfficiency: value }))}
                       />
@@ -414,7 +433,8 @@ export function CalculatorApp() {
                         id="calculator-duty"
                         label="Injector duty cycle"
                         value={input.injectorDutyCycle}
-                        note={input.injectorDutyCycle !== null && input.injectorDutyCycle <= 0 ? 'Injector duty must be greater than 0. This number is kept and is not used.' : null}
+                        note={noteFor('calculator-duty')}
+                        error={Boolean(noteFor('calculator-duty'))}
                         blankUses="85% duty"
                         onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, injectorDutyCycle: value }))}
                       />
@@ -427,7 +447,8 @@ export function CalculatorApp() {
                       label="Base fuel pressure"
                       placeholder="43.5"
                       value={input.baseFuelPressure}
-                      note={input.baseFuelPressure !== null && input.baseFuelPressure <= 0 ? 'Fuel pressure must be greater than 0, or leave it blank. 0 and negative values are kept and are not rewritten to 43.5.' : null}
+                      note={noteFor('base-fuel-pressure')}
+                      error={Boolean(noteFor('base-fuel-pressure'))}
                       blankUses="the 43.5 psi rating"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({
                         ...prev,
@@ -436,20 +457,21 @@ export function CalculatorApp() {
                     />
                   </FieldRow>
 
-                  {activeTab === 'turbo' && sizingMode === 'hp' && (
+                  {activeTab === 'turbo' && input.sizingMode === 'hp' && (
                     <FieldRow label="Boost Pressure (PSI)" info="Target manifold pressure above atmospheric pressure.">
                       <DraftNumberInput
                         id="calculator-boost-advanced"
                         label="Boost pressure"
                         value={input.boostPsi}
-                        note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                        note={noteFor('calculator-boost-advanced')}
+                        error={Boolean(noteFor('calculator-boost-advanced'))}
                         blankUses="no boost"
                         onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                       />
                     </FieldRow>
                   )}
 
-                  {activeTab === 'turbo' && sizingMode === 'boost' && (
+                  {activeTab === 'turbo' && input.sizingMode === 'boost' && (
                     <FieldRow label="Horsepower" info="Target power value for this build.">
                       <div className="grid grid-cols-2 gap-2">
                         <DraftNumberInput
@@ -457,7 +479,8 @@ export function CalculatorApp() {
                           label="Horsepower"
                           allowDecimal={false}
                           value={input.horsepower}
-                          note={input.horsepower !== null && input.horsepower <= 0 ? 'Horsepower must be greater than 0. This number is kept and is not used.' : null}
+                          note={noteFor('calculator-horsepower-boost')}
+                          error={Boolean(noteFor('calculator-horsepower-boost'))}
                           blankUses="no horsepower"
                           onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: value }))}
                         />
@@ -479,7 +502,8 @@ export function CalculatorApp() {
                         id="calculator-boost-fuel"
                         label="Boost pressure"
                         value={input.boostPsi}
-                        note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                        note={noteFor('calculator-boost-fuel')}
+                        error={Boolean(noteFor('calculator-boost-fuel'))}
                         blankUses="no boost"
                         onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                       />
@@ -494,9 +518,11 @@ export function CalculatorApp() {
                 className="rounded-2xl border p-4 text-sm"
                 style={{ borderColor: 'rgba(239, 68, 68, 0.28)', backgroundColor: 'rgba(127, 29, 29, 0.18)', color: 'var(--text-secondary)' }}
               >
-                <ul className="list-disc pl-5">
-                  {errors.map((error) => (
-                    <li key={error}>{error}</li>
+                <ul className="list-disc pl-5" role="alert">
+                  {calculatorFieldErrors(input).map((error) => (
+                    <li key={`${error.id}-${error.message}`}>
+                      <a href={`#${error.id}`}>{error.message}</a>
+                    </li>
                   ))}
                 </ul>
               </div>

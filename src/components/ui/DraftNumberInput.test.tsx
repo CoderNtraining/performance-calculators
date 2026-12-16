@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
-import { boostPsiUsed, commitDraftNumber, cubicInchError, dutyForMath, dutyWarning, goalHpError, positiveNumberError, rpmForMath, rpmWarning, veForMath, veWarning } from '@/lib/numericInputs';
+import { boostPsiUsed, boostWarning, commitDraftNumber, cubicInchError, dutyForMath, dutyWarning, goalHpError, positiveNumberError, railWarning, rpmForMath, rpmWarning, veForMath, veWarning } from '@/lib/numericInputs';
 import { ruleOfThumbCrankHp } from '@/lib/powerEstimate';
 import { normalizePlan } from '@/lib/buildState';
 import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
@@ -130,9 +130,23 @@ describe('rail pressure draft input', () => {
   });
 
   it('warns when duty, redline, or VE is 0 instead of using that zero', () => {
-    expect(dutyWarning(0)).toMatch(/using 85%/);
-    expect(rpmWarning(0)).toMatch(/6,500 rpm/);
-    expect(veWarning(0)).toMatch(/90%/);
+    expect(dutyWarning(0)?.message).toMatch(/using 85%/);
+    expect(dutyWarning(0)?.error).toBe(true);
+    expect(rpmWarning(0)?.message).toMatch(/6,500 rpm/);
+    expect(veWarning(0)?.message).toMatch(/90%/);
+    expect(railWarning(5)?.error).toBe(false);
+    expect(railWarning(10)?.error).toBe(false);
+    expect(railWarning(151)?.error).toBe(false);
+    expect(railWarning(200)?.error).toBe(false);
+    expect(railWarning(-10)?.error).toBe(true);
+    expect(boostWarning(50)?.error).toBe(false);
+    expect(boostWarning(-5)?.error).toBe(true);
+    expect(dutyWarning(40)?.error).toBe(false);
+    expect(dutyWarning(150)?.error).toBe(false);
+    expect(rpmWarning(500)?.error).toBe(false);
+    expect(rpmWarning(13000)?.error).toBe(false);
+    expect(veWarning(30)?.error).toBe(false);
+    expect(veWarning(130)?.error).toBe(false);
     expect(dutyForMath(0)).toBe(85);
     expect(dutyForMath(-5)).toBe(85);
     expect(rpmForMath(0)).toBe(6500);
@@ -183,14 +197,15 @@ describe('rail pressure draft input', () => {
     const root = createRoot(host);
     await act(async () => {
       root.render(
-        <DraftNumberInput id="rail-psi" label="Rail pressure" value={5} note="Kept as entered." onCommit={() => undefined} />,
+        <DraftNumberInput id="rail-psi" label="Rail pressure" value={5} note="Kept as entered." error={false} onCommit={() => undefined} />,
       );
     });
     const input = document.getElementById('rail-psi') as HTMLInputElement;
     const message = document.getElementById('rail-psi-invalid');
-    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
     expect(input.getAttribute('aria-describedby')).toBe('rail-psi-invalid');
     expect(message?.textContent).toBe('Kept as entered.');
+    expect(message?.getAttribute('aria-live')).toBe('polite');
     expect(message?.getAttribute('aria-live')).toBe('polite');
     root.unmount();
     host.remove();
@@ -222,11 +237,14 @@ describe('rail pressure draft input', () => {
 
   it('excludes negative boost instead of treating it as 0 psi', () => {
     expect(boostPsiUsed(-5)).toBe(8);
+    expect(boostPsiUsed(null)).toBe(8);
     expect(boostPsiUsed(0)).toBe(0);
     const withDefault = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: 8 }));
     const withNegative = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: -5 }));
+    const withBlank = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: null }));
     const withZero = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: 0 }));
     expect(withNegative).toBe(withDefault);
+    expect(withBlank).toBe(withDefault);
     expect(withNegative).not.toBe(withZero);
   });
 

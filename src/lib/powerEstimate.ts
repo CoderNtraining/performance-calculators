@@ -130,7 +130,7 @@ function boostScore(plan: BuildPlan, reference: DynoReference): number {
   const userBoosted = plan.powerAdder !== 'none';
   const refBoosted = reference.induction === 'turbo' || reference.induction === 'supercharger';
   if (!userBoosted && !refBoosted) return 1;
-  const boost = boostForMath(plan.boostPsi);
+  const boost = userBoosted ? boostPsiUsed(plan.boostPsi) : boostForMath(plan.boostPsi);
   if (userBoosted && refBoosted && reference.boostPsi !== undefined && boost !== null && Math.abs(boost - reference.boostPsi) <= 1) return 1;
   if (userBoosted && refBoosted) return 0.2;
   return 0;
