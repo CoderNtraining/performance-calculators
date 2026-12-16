@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { affiliateVendorLabel } from '@/config/affiliates';
 import { brandingConfig } from '@/config/branding';
-import { ShopConfig } from '@/config/shops';
+import { ShopConfig, shopThemeStyle } from '@/config/shops';
 import { getEngine, getVehicle, vehicles } from '@/data/engines';
 import { FUEL_SYSTEMS } from '@/data/fuelSystems';
 import { INJECTORS } from '@/data/injectors';
@@ -96,6 +97,20 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const embedRef = useRef(params.get('embed') === '1');
   const embed = keepEmbedMode(embedRef.current, params.get('embed'));
   embedRef.current = embed;
+
+  useEffect(() => {
+    if (!shop) return undefined;
+    document.body.setAttribute('data-shop-theme', shop.colorScheme);
+    const previousBackground = document.body.style.background;
+    const previousColor = document.body.style.color;
+    document.body.style.background = shop.background;
+    document.body.style.color = shop.text;
+    return () => {
+      document.body.removeAttribute('data-shop-theme');
+      document.body.style.background = previousBackground;
+      document.body.style.color = previousColor;
+    };
+  }, [shop]);
 
   useEffect(() => {
     if (!embed || window.parent === window) return undefined;
@@ -270,24 +285,22 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
     : null;
   const suggestedTurbo = airflow?.recommendedTurbos[0];
 
-  const theme = shop
-    ? ({ ['--brand-primary' as string]: shop.primary, ['--brand-primary-hover' as string]: shop.primaryHover } as CSSProperties)
-    : undefined;
+  const theme = shop ? shopThemeStyle(shop) : undefined;
 
   return (
-    <div className="min-w-0 space-y-8" style={theme}>
+    <div className={shop ? 'shop-theme min-w-0 space-y-8' : 'min-w-0 space-y-8'} style={theme} data-shop={shop?.slug}>
       <header className="space-y-3">
         {shop ? (
           <div className="flex flex-wrap items-center gap-4">
-            <div
-              className="flex h-16 w-16 items-center justify-center rounded-2xl border text-sm font-bold"
-              style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)' }}
-              aria-hidden
-            >
-              {shop.logoLabel}
-            </div>
+            <Image
+              src={shop.logoSrc}
+              alt=""
+              width={shop.logoWidth}
+              height={shop.logoHeight}
+              className="h-16 w-auto max-w-[min(100%,240px)] object-contain object-left sm:h-20"
+              style={{ backgroundColor: shop.background, width: 'auto', height: '4rem' }}
+            />
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{shop.logoNote}</p>
               <h1 className="text-3xl font-bold tracking-tight">{shop.name}</h1>
               <p className="text-sm text-[var(--text-secondary)]">{shop.tagline}</p>
             </div>
@@ -600,9 +613,10 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
         </Card>
 
         <Card variant="informational">
-          <h2 className="text-xl font-bold">Example parts</h2>
+          <h2 className="text-xl font-bold">{shop ? 'Parts' : 'Example parts'}</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-            Placeholder affiliate links only. {brandingConfig.affiliateDisclosure}
+            {shop ? shop.catalogNote : brandingConfig.affiliateDisclosure}
+            {!shop && ' Placeholder affiliate links only.'}
           </p>
           <div className="mt-4 grid gap-3">
             {[selectedInjector, selectedPump, plan.powerAdder === 'turbo' ? suggestedTurbo : undefined].filter(Boolean).map((product) => {
@@ -619,7 +633,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
                 >
                   <span className="font-semibold">{item.name}</span>
                   <span className="mt-1 block text-[var(--text-muted)]">
-                    {affiliateVendorLabel(item.affiliateProvider)} · placeholder affiliate id · example catalog
+                    {item.source === 'customer' ? `${shop?.name ?? 'Shop'} catalog` : `${affiliateVendorLabel(item.affiliateProvider)} · placeholder affiliate id`}
                   </span>
                 </a>
               );

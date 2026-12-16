@@ -1,15 +1,30 @@
+import type { CSSProperties } from 'react';
+
+export type ShopColorScheme = 'light' | 'dark';
+
 export interface ShopConfig {
   slug: string;
   name: string;
   tagline: string;
+  colorScheme: ShopColorScheme;
+  background: string;
+  surface: string;
+  surfaceMuted: string;
+  text: string;
+  textSecondary: string;
+  muted: string;
+  line: string;
   primary: string;
   primaryHover: string;
-  /** Short mark shown until a real logo file is added. */
-  logoLabel: string;
-  logoNote: string;
+  onPrimary: string;
+  logoSrc: string;
+  logoWidth: number;
+  logoHeight: number;
+  /** Shown under the logo. Not a developer placeholder. */
+  catalogNote: string;
   /**
-   * Inbox for the embed lead form. Null means the form does not send.
-   * Do not guess a shop's address.
+   * Live inbox. Null means no address is confirmed, so nothing is emailed.
+   * Do not put a guessed or public contact address here.
    */
   leadEmail: string | null;
 }
@@ -18,25 +33,68 @@ export const shops: ShopConfig[] = [
   {
     slug: 'rowans-rides',
     name: "Rowan's Rides",
-    tagline: 'Beta shop planner. Colors and mark are placeholders.',
-    primary: '#c2410c',
-    primaryHover: '#9a3412',
-    logoLabel: 'RR',
-    logoNote: 'Placeholder mark. No Rowan\'s Rides logo is in this repo.',
+    tagline: 'Plan the build. The shop catalog is listed first.',
+    colorScheme: 'light',
+    background: '#F4F4F1',
+    surface: '#FFFFFF',
+    surfaceMuted: '#F4F4F1',
+    text: '#171717',
+    textSecondary: '#171717',
+    muted: '#646464',
+    line: '#DEDEDB',
+    primary: '#CF2928',
+    primaryHover: '#A8201F',
+    onPrimary: '#FFFFFF',
+    logoSrc: '/shops/rowans-rides-logo.png',
+    logoWidth: 452,
+    logoHeight: 184,
+    catalogNote: 'Rowan\'s Rides matches are listed first. Affiliate links on this page are placeholders and are not enrolled.',
     leadEmail: null,
   },
   {
     slug: 'strong-speed-works',
     name: 'Strong Speed Works',
-    tagline: 'Beta shop planner. Colors and mark are placeholders.',
-    primary: '#0369a1',
-    primaryHover: '#075985',
-    logoLabel: 'SSW',
-    logoNote: 'Placeholder mark. No Strong Speed Works logo is in this repo.',
+    tagline: 'Plan the build. The shop catalog is listed first.',
+    colorScheme: 'dark',
+    background: '#111111',
+    surface: '#1A1A1A',
+    surfaceMuted: '#111111',
+    text: '#F6F6F3',
+    textSecondary: '#F6F6F3',
+    muted: '#C8C8C2',
+    line: '#363636',
+    primary: '#FF643D',
+    primaryHover: '#E45632',
+    onPrimary: '#111111',
+    logoSrc: '/shops/strong-speed-works-logo.png',
+    logoWidth: 512,
+    logoHeight: 457,
+    catalogNote: 'Strong Speed Works matches are listed first. Affiliate links on this page are placeholders and are not enrolled.',
     leadEmail: null,
   },
 ];
 
 export function getShop(slug: string): ShopConfig | undefined {
   return shops.find((shop) => shop.slug === slug);
+}
+
+export function shopThemeStyle(shop: ShopConfig): CSSProperties {
+  return {
+    backgroundColor: shop.background,
+    color: shop.text,
+    ['--bg-app' as string]: shop.background,
+    ['--bg-surface' as string]: shop.surface,
+    ['--bg-surface-elevated' as string]: shop.surface,
+    ['--bg-surface-muted' as string]: shop.surfaceMuted,
+    ['--border-subtle' as string]: shop.line,
+    ['--border-strong' as string]: shop.line,
+    ['--text-primary' as string]: shop.text,
+    ['--text-secondary' as string]: shop.textSecondary,
+    ['--text-muted' as string]: shop.muted,
+    ['--brand-primary' as string]: shop.primary,
+    ['--brand-primary-hover' as string]: shop.primaryHover,
+    ['--on-primary' as string]: shop.onPrimary,
+    ['--warning' as string]: shop.colorScheme === 'light' ? '#9A3412' : '#F59E0B',
+    ['--danger' as string]: shop.colorScheme === 'light' ? '#B91C1C' : '#F87171',
+  };
 }

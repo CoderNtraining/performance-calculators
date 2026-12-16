@@ -62,6 +62,16 @@ input[type='range'] {
   accent-color: var(--brand-primary);
 }
 
+body[data-shop-theme]::before {
+  display: none;
+}
+
+.shop-theme section {
+  background-color: var(--bg-surface);
+  background-image: none;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
 body[data-demo-view='true'] nextjs-portal,
 body[data-demo-view='true'] [data-next-badge-root],
 body[data-demo-view='true'] [data-nextjs-dev-tools-button] {
