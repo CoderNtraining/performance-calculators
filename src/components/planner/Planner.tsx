@@ -24,6 +24,8 @@ import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct, TurboProduct } from '@/types/products';
 import { BuildForm } from '@/components/planner/BuildForm';
 import { EstimateDetails, EstimateSummary } from '@/components/planner/EstimatePanel';
+import { AccountPanel } from '@/components/account/AccountPanel';
+import { MailingOptIn } from '@/components/account/MailingOptIn';
 import { ShopLeadForm } from '@/components/planner/ShopLeadForm';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -451,6 +453,8 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
               </div>
             </Card>
 
+            <AccountPanel plan={plan} onOpen={(next) => { setPlan(normalizePlan(next)); setCopied(false); }} />
+            {shop && <MailingOptIn shop={shop} />}
             {shop && <ShopLeadForm shop={shop} plan={plan} summaryLines={summaryLines} />}
           </section>
         </div>

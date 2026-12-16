@@ -38,6 +38,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           Power figures are either a GM rating or a cited dyno result. If a combination has no cited dyno, the planner says so.
           Fuel and airflow numbers come from the calculators on this site.
         </p>
+        <p>
+          <Link className="underline decoration-[var(--border-subtle)] underline-offset-2" href="/privacy/">Privacy policy (draft)</Link>
+        </p>
       </footer>
     </div>
   );

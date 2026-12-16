@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: shops.map((shop) => `/shop/${shop.slug}/embed/`),
+      disallow: shops.flatMap((shop) => [`/shop/${shop.slug}/embed/`, `/shop/${shop.slug}/contacts/`]),
     },
     sitemap: `${brandingConfig.canonicalBase}/sitemap.xml`,
   };

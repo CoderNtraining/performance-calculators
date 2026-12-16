@@ -33,6 +33,11 @@ export function ShopEmbedCode({ shop }: { shop: ShopConfig }) {
           Open the customer planner
         </Link>
       </p>
+      <p className="text-sm">
+        <Link className="underline decoration-[var(--border-strong)] underline-offset-2" href={`/shop/${shop.slug}/contacts/`}>
+          Mailing list for this shop
+        </Link>
+      </p>
     </div>
   );
 }
