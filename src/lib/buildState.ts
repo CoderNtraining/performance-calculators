@@ -7,6 +7,13 @@ import {
   IntakeChoice,
   PlanDrivetrain,
   PlanFuel,
+  FuelDetail,
+  EcuType,
+  StandaloneEcu,
+  TuneType,
+  TireType,
+  RearEndType,
+  SuspensionSetup,
   PlanUse,
   PowerAdder,
   PowerBasis,
@@ -32,27 +39,57 @@ export const DEFAULT_PLAN: BuildPlan = {
   transmission: '',
   dutyCycle: 85,
   railPsi: 43.5,
+  railBoostReferenced: true,
   maxRpm: 6500,
   volumetricEfficiency: 90,
+  bore: false,
+  stroker: false,
+  totalCubicInches: null,
+  converterBrand: '',
+  converterDiameter: null,
+  converterStall: null,
+  wheelDiameter: null,
+  wheelWidth: null,
+  tireSize: '',
+  tireDiameter: null,
+  tireType: '',
+  brakeFront: '',
+  brakeRear: '',
+  rearEndType: '',
+  rearEndNotes: '',
+  gearRatio: null,
+  suspension: '',
+  suspensionNotes: '',
+  fuelDetail: 'pump_93',
+  ecuType: '',
+  standaloneEcu: '',
+  tuneType: '',
+  ecuNotes: '',
 };
 
 function oneOf<T extends string>(value: string | null | undefined, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-function clamp(value: number, min: number, max: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
+/** Undefined keeps the default. Null and any finite number are kept. Nothing is forced into a min/max. */
+function keptNumber(value: number | null | undefined, fallback: number): number | null {
+  if (value === undefined) return fallback;
+  if (value === null || !Number.isFinite(value)) return null;
+  return value;
 }
 
-/** Empty, zero, or non-numeric goals stay empty. They are not rewritten to 1 hp. */
+/** Empty stays empty. A finite number is kept, including 0, negatives, and values above 3000. */
 export function parseGoalHp(value: number | string | null | undefined): number | null {
   if (value === undefined) return DEFAULT_PLAN.goalHp;
   if (value === null) return null;
   if (typeof value === 'string' && value.trim() === '') return null;
   const numeric = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(numeric) || numeric < 1) return null;
-  return Math.min(3000, numeric);
+  if (!Number.isFinite(numeric)) return null;
+  return numeric;
+}
+
+export function goalHpInRange(value: number | null): boolean {
+  return value !== null && value >= 1 && value <= 3000;
 }
 
 export function normalizePlan(partial: Partial<BuildPlan> | null | undefined): BuildPlan {
@@ -62,7 +99,7 @@ export function normalizePlan(partial: Partial<BuildPlan> | null | undefined): B
     : vehicle.engineIds[0];
   const goalProvided = partial != null && Object.prototype.hasOwnProperty.call(partial, 'goalHp');
 
-  return {
+  const plan: BuildPlan = {
     v: 1,
     vehicleId: vehicle.id,
     engineId,
@@ -76,15 +113,45 @@ export function normalizePlan(partial: Partial<BuildPlan> | null | undefined): B
     intake: oneOf<IntakeChoice>(partial?.intake, ['stock', 'aftermarket'], DEFAULT_PLAN.intake),
     exhaust: oneOf<ExhaustChoice>(partial?.exhaust, ['stock', 'headers'], DEFAULT_PLAN.exhaust),
     powerAdder: oneOf<PowerAdder>(partial?.powerAdder, ['none', 'turbo', 'supercharger'], DEFAULT_PLAN.powerAdder),
-    boostPsi: clamp(Number(partial?.boostPsi), 0, 45, DEFAULT_PLAN.boostPsi),
+    boostPsi: keptNumber(partial?.boostPsi, DEFAULT_PLAN.boostPsi ?? 0),
     injectorId: typeof partial?.injectorId === 'string' ? partial.injectorId : '',
     pumpId: typeof partial?.pumpId === 'string' ? partial.pumpId : '',
     transmission: typeof partial?.transmission === 'string' ? partial.transmission : '',
-    dutyCycle: clamp(Number(partial?.dutyCycle), 50, 100, DEFAULT_PLAN.dutyCycle),
-    railPsi: clamp(Number(partial?.railPsi), 20, 80, DEFAULT_PLAN.railPsi),
-    maxRpm: clamp(Number(partial?.maxRpm), 1000, 12000, DEFAULT_PLAN.maxRpm),
-    volumetricEfficiency: clamp(Number(partial?.volumetricEfficiency), 40, 120, DEFAULT_PLAN.volumetricEfficiency),
+    dutyCycle: keptNumber(partial?.dutyCycle, DEFAULT_PLAN.dutyCycle ?? 85),
+    railPsi: keptNumber(partial?.railPsi, DEFAULT_PLAN.railPsi ?? 43.5),
+    railBoostReferenced: partial?.railBoostReferenced !== false,
+    maxRpm: keptNumber(partial?.maxRpm, DEFAULT_PLAN.maxRpm ?? 6500),
+    volumetricEfficiency: keptNumber(partial?.volumetricEfficiency, DEFAULT_PLAN.volumetricEfficiency ?? 90),
+    bore: partial?.bore === true,
+    stroker: partial?.stroker === true,
+    totalCubicInches: optionalOrNull(partial?.totalCubicInches),
+    converterBrand: text(partial?.converterBrand, 40),
+    converterDiameter: optionalOrNull(partial?.converterDiameter),
+    converterStall: optionalOrNull(partial?.converterStall),
+    wheelDiameter: optionalOrNull(partial?.wheelDiameter),
+    wheelWidth: optionalOrNull(partial?.wheelWidth),
+    tireSize: text(partial?.tireSize, 24),
+    tireDiameter: optionalOrNull(partial?.tireDiameter),
+    tireType: oneOf<TireType>(partial?.tireType, ['', 'radial', 'drag-radial', 'slick'], ''),
+    brakeFront: text(partial?.brakeFront, 40),
+    brakeRear: text(partial?.brakeRear, 40),
+    rearEndType: oneOf<RearEndType>(partial?.rearEndType, ['', '8.8', '9-inch', '12-bolt', 'dana-60', 'other'], ''),
+    rearEndNotes: text(partial?.rearEndNotes, 80),
+    gearRatio: optionalOrNull(partial?.gearRatio),
+    suspension: oneOf<SuspensionSetup>(partial?.suspension, ['', 'stock', 'lowered', 'drag', 'handling'], ''),
+    suspensionNotes: text(partial?.suspensionNotes, 80),
+    fuelDetail: oneOf<FuelDetail>(
+      partial?.fuelDetail,
+      ['pump_91', 'pump_93', 'e85', 'race', 'methanol'],
+      partial?.fuel === 'e85' ? 'e85' : 'pump_93',
+    ),
+    ecuType: oneOf<EcuType>(partial?.ecuType, ['', 'stock', 'standalone', 'other'], ''),
+    standaloneEcu: oneOf<StandaloneEcu>(partial?.standaloneEcu, ['', 'holley', 'fueltech', 'haltech', 'ms3', 'other'], ''),
+    tuneType: oneOf<TuneType>(partial?.tuneType, ['', 'dyno', 'mail-order', 'none'], ''),
+    ecuNotes: text(partial?.ecuNotes, 200),
   };
+  plan.fuel = plan.fuelDetail === 'e85' || plan.fuelDetail === 'methanol' ? 'e85' : 'pump_gas';
+  return plan;
 }
 
 function toBase64Url(json: string): string {
@@ -116,9 +183,21 @@ export function decodePlan(encoded: string | null | undefined): BuildPlan | null
   }
 }
 
-function optionalNumber(params: URLSearchParams, key: string): number | undefined {
+function optionalOrNull(value: number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  return Number.isFinite(value) ? value : null;
+}
+
+function text(value: string | null | undefined, max = 80): string {
+  return (value ?? '').trim().slice(0, max);
+}
+
+function optionalNumber(params: URLSearchParams, key: string): number | null | undefined {
   if (!params.has(key)) return undefined;
-  return Number(params.get(key));
+  const raw = (params.get(key) ?? '').trim();
+  if (raw === '') return null;
+  const numeric = Number(raw);
+  return Number.isFinite(numeric) ? numeric : null;
 }
 
 export function planToSearchParams(plan: BuildPlan): URLSearchParams {
@@ -135,11 +214,11 @@ export function planToSearchParams(plan: BuildPlan): URLSearchParams {
   params.set('intake', plan.intake);
   params.set('exhaust', plan.exhaust);
   params.set('adder', plan.powerAdder);
-  params.set('boost', String(plan.boostPsi));
-  params.set('duty', String(plan.dutyCycle));
-  params.set('rail', String(plan.railPsi));
-  params.set('rpm', String(plan.maxRpm));
-  params.set('ve', String(plan.volumetricEfficiency));
+  params.set('boost', plan.boostPsi === null ? '' : String(plan.boostPsi));
+  params.set('duty', plan.dutyCycle === null ? '' : String(plan.dutyCycle));
+  params.set('rail', plan.railPsi === null ? '' : String(plan.railPsi));
+  params.set('rpm', plan.maxRpm === null ? '' : String(plan.maxRpm));
+  params.set('ve', plan.volumetricEfficiency === null ? '' : String(plan.volumetricEfficiency));
   if (plan.injectorId) params.set('injector', plan.injectorId);
   if (plan.pumpId) params.set('pump', plan.pumpId);
   if (plan.transmission) params.set('transmission', plan.transmission);

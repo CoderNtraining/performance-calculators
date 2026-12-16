@@ -58,4 +58,26 @@ If `NEXT_PUBLIC_POSTHOG_KEY` is unset, tracking is a no-op. Optional host: `NEXT
 
 ## Leads
 
-The consumer planner does not collect leads. A shop embed emails the shop only when `leadEmail` is set on that shop. Both beta shops leave it empty, so nothing is sent.
+The consumer planner does not collect leads. A shop embed emails the shop only when `leadEmail` is set on that shop and `NEXT_PUBLIC_LEAD_ROUTING` is exactly `live`. Both beta shops leave the inbox empty, so nothing is sent. Test requests stay in this browser.
+
+PostHog stays off unless `NEXT_PUBLIC_POSTHOG_KEY` is set at build time.
+
+## Accounts, saved builds, and the mailing list
+
+Accounts are optional. The planner runs with nobody signed in.
+
+By default the account store is a mock in this browser (`localStorage`). It does not send email. A magic-link request shows a test link on the page. Passwords are checked only inside that mock.
+
+Supabase Auth is used only when all of these are present at build time:
+
+- `NEXT_PUBLIC_ACCOUNTS=supabase`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+
+Do not put a service-role key in the site. This repo does not create a Supabase project or write env vars.
+
+The SQL for `profiles`, `saved_builds`, and `mailing_list_optins` is in `supabase/migrations/20261216031000_accounts_saved_builds_mailing.sql`. Row level security is on. A customer can read and change only their own profile and builds. A shop owner can read mailing opt-ins for one shop after `profiles.shop_slug` is set in the SQL editor to `rowans-rides` or `strong-speed-works`. The client cannot change `shop_slug`. Apply the file with the Supabase CLI after Michael links a project (`supabase db push`). Do not run it against a project from this repo until that choice is made.
+
+Redirect URLs to allow in the Supabase Auth settings: `/account/` on the site origin. The mailing list does not send mail. Unsubscribe is `/unsubscribe/?token=…`. The owner CSV is `/shop/<slug>/contacts/`, unlisted, and in the mock it is labeled test data and limited to that shop.
+
+The privacy page at `/privacy/` is a draft and needs review before launch.

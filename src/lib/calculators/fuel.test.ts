@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CalculationInput } from '@/types/calculator';
+import { NumericCalculationInput } from '@/types/calculator';
 import {
   CC_PER_LB_HR,
   INJECTOR_MARGIN,
@@ -7,7 +7,7 @@ import {
   explainInjectorDemand,
 } from './fuel';
 
-const base: CalculationInput = {
+const base: NumericCalculationInput = {
   selectedModes: ['fuel'],
   sizingMode: 'hp',
   engineDisplacement: '5.3L',
@@ -53,6 +53,14 @@ describe('injector and fuel math', () => {
     expect(wheel.estimatedCrankHp).toBeCloseTo(510 / 0.85, 8);
     const crank = explainInjectorDemand({ ...base, horsepower: 510 / 0.85 });
     expect(wheel.requiredInjectorCcMin).toBeCloseTo(crank.requiredInjectorCcMin, 6);
+  });
+
+  it('subtracts boost from rail pressure only when the regulator is returnless', () => {
+    const referenced = explainInjectorDemand({ ...base, baseFuelPressure: 58, boostPsi: 10, boostReferenced: true });
+    const returnless = explainInjectorDemand({ ...base, baseFuelPressure: 58, boostPsi: 10, boostReferenced: false });
+    expect(referenced.pressureRatio).toBeCloseTo(Math.sqrt(58 / 43.5), 8);
+    expect(returnless.pressureRatio).toBeCloseTo(Math.sqrt((58 - 10) / 43.5), 8);
+    expect(returnless.requiredInjectorCcMin).toBeGreaterThan(referenced.requiredInjectorCcMin);
   });
 
   it('lowers required cc when rail pressure is above the 43.5 psi rating', () => {

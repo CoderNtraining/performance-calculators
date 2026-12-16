@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PrivacyDraftLink } from '@/components/account/PrivacyDraftLink';
 import { ReactNode } from 'react';
 import { brandingConfig } from '@/config/branding';
 
@@ -37,6 +38,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <p>
           Power figures are either a GM rating or a cited dyno result. If a combination has no cited dyno, the planner says so.
           Fuel and airflow numbers come from the calculators on this site.
+        </p>
+        <p>
+          <PrivacyDraftLink />
         </p>
       </footer>
     </div>

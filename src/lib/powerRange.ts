@@ -106,10 +106,11 @@ export function lookupPowerRange(plan: Pick<BuildPlan, 'engineId' | 'vehicleId' 
       continue;
     }
 
-    if (build.boostPsi !== undefined && Math.abs(plan.boostPsi - build.boostPsi) > BOOST_MATCH_WINDOW_PSI) {
+    const planBoost = plan.boostPsi ?? 0;
+    if (build.boostPsi !== undefined && Math.abs(planBoost - build.boostPsi) > BOOST_MATCH_WINDOW_PSI) {
       nearMisses.push({
         build,
-        reason: `Source peak boost was ${build.boostPsi} psi, not ${plan.boostPsi} psi.`,
+        reason: `Source peak boost was ${build.boostPsi} psi, not ${planBoost} psi.`,
       });
       continue;
     }

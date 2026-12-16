@@ -43,7 +43,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-[26px] border p-5 md:p-6 ${cardClasses[variant]} ${className}`}
+      className={`rounded-2xl border p-4 md:p-6 ${cardClasses[variant]} ${className}`}
       style={{ boxShadow: cardShadows[variant], ...style }}
     >
       {children}

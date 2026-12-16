@@ -1,5 +1,7 @@
-import { highestFactoryHp } from '@/lib/powerRange';
+import { DEFAULT_CUSTOMER_GOAL } from '@/config/field-requirements';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
+import { dutyForMath, railForMath } from '@/lib/numericInputs';
+import { isFieldRequired } from '@/lib/fieldValidation';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct } from '@/types/products';
 
@@ -28,6 +30,7 @@ export function listLimitFlags(
 ): LimitFlag[] {
   const flags: LimitFlag[] = [];
   if (plan.goalHp === null) {
+    if (!isFieldRequired(DEFAULT_CUSTOMER_GOAL, 'goalHp')) return [];
     return [{
       id: 'goal-missing',
       severity: 'missing',
@@ -42,8 +45,8 @@ export function listLimitFlags(
     drivetrain: plan.drivetrain,
     fuelType: plan.fuel,
     cylinderCount: 8,
-    injectorDutyCycle: plan.dutyCycle,
-    baseFuelPressure: plan.railPsi,
+    injectorDutyCycle: dutyForMath(plan.dutyCycle),
+    baseFuelPressure: railForMath(plan.railPsi),
   });
   const crankText = `${Math.round(demand.estimatedCrankHp)} crank hp`;
 
@@ -52,7 +55,7 @@ export function listLimitFlags(
       id: 'injectors-missing',
       severity: 'missing',
       title: 'Injectors are not selected',
-      detail: `The fuel calculator calls for about ${demand.requiredInjectorCcMin.toFixed(1)} cc per injector at these inputs (${crankText}, ${plan.dutyCycle}% duty, ${plan.railPsi} psi rail, ${plan.fuel === 'e85' ? 'E85' : 'pump gas'}). That number includes the calculator's 10% margin.`,
+      detail: `The fuel calculator calls for about ${demand.requiredInjectorCcMin.toFixed(1)} cc per injector at these inputs (${crankText}, ${dutyForMath(plan.dutyCycle)}% duty, ${railForMath(plan.railPsi)} psi rail, ${plan.fuel === 'e85' ? 'E85' : 'pump gas'}). That number includes the calculator's 10% margin.`,
     });
   } else if (injector.cc < demand.requiredInjectorCcMin) {
     flags.push({
@@ -103,25 +106,12 @@ export function listLimitFlags(
     });
   }
 
-  const factory = highestFactoryHp(plan.engineId);
-  if (factory && demand.estimatedCrankHp > factory.horsepower) {
-    const basisNote = plan.basis === 'wheel'
-      ? ` ${Math.round(demand.estimatedCrankHp)} crank hp uses this calculator's drivetrain-loss assumption (${plan.drivetrain === 'manual' ? '15% manual' : '18% auto'}), not a measurement.`
-      : '';
-    flags.push({
-      id: 'internals',
-      severity: 'limit',
-      title: 'Goal is above the highest stored factory rating',
-      detail: `The highest GM rating stored for this engine is ${factory.horsepower} hp (${factory.summary}).${basisNote} BuildIQ does not have a cited failure point for the stock pistons, rods, or bearings.`,
-    });
-  }
-
-  if (plan.powerAdder !== 'none' && plan.boostPsi <= 0) {
+  if (plan.powerAdder !== 'none' && plan.boostPsi === 0) {
     flags.push({
       id: 'boost-missing',
       severity: 'missing',
-      title: 'Boost is not set',
-      detail: 'Airflow sizing needs a boost pressure. The turbo calculator is not run until boost is greater than 0.',
+      title: 'Boost is 0',
+      detail: 'Airflow sizing needs a boost pressure above 0. Blank uses 8 psi. An entered 0 does not.',
     });
   }
 

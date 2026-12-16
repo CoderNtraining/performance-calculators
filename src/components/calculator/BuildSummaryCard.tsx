@@ -38,7 +38,7 @@ interface BuildSummaryCardProps {
 }
 
 export function BuildSummaryCard({ input, result, onAddToQuote, onTalkToExpert }: BuildSummaryCardProps) {
-  const targetPower = `${formatTargetHp(input.horsepower)} ${input.horsepowerType === 'crank' ? 'Crank HP' : 'Wheel HP'}`;
+  const targetPower = `${formatTargetHp(input.horsepower ?? 0)} ${input.horsepowerType === 'crank' ? 'Crank HP' : 'Wheel HP'}`;
   const fuelType = input.fuelType === 'pump_gas' ? 'Pump Gas' : 'E85';
   const components: Array<{
     key: 'turbo' | 'injector' | 'fuelSystem';

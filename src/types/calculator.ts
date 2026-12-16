@@ -9,20 +9,33 @@ export interface WarningItem {
   message: string;
 }
 
-export interface CalculationInput {
-  selectedModes: CalculatorMode[];
-  sizingMode: SizingMode;
-  engineDisplacement: string;
+/** Values after the form has committed usable numbers. Blank and invalid entries never reach this. */
+export type NumericCalculationInput = Omit<
+  CalculationInput,
+  'cylinderCount' | 'boostPsi' | 'maxRpm' | 'volumetricEfficiency' | 'horsepower' | 'injectorDutyCycle'
+> & {
   cylinderCount: number;
   boostPsi: number;
   maxRpm: number;
   volumetricEfficiency: number;
-  horsepowerType: 'crank' | 'rwhp';
   horsepower: number;
+  injectorDutyCycle: number;
+};
+
+export interface CalculationInput {
+  selectedModes: CalculatorMode[];
+  sizingMode: SizingMode;
+  engineDisplacement: string;
+  cylinderCount: number | null;
+  boostPsi: number | null;
+  maxRpm: number | null;
+  volumetricEfficiency: number | null;
+  horsepowerType: 'crank' | 'rwhp';
+  horsepower: number | null;
   drivetrain: 'manual' | 'auto';
   fuelType: 'pump_gas' | 'e85';
-  baseFuelPressure: number;
-  injectorDutyCycle: number;
+  baseFuelPressure: number | null;
+  injectorDutyCycle: number | null;
 }
 
 export interface TurboFallbackSpecs {

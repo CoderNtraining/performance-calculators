@@ -4,7 +4,7 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-0 ${props.className ?? ''}`}
+      className={`min-h-11 w-full rounded-lg border px-3 text-sm text-[var(--text-primary)] outline-none motion-safe:transition motion-reduce:transition-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] ${props.className ?? ''}`}
       style={{
         borderColor: 'var(--border-strong)',
         backgroundColor: 'var(--bg-surface-muted)',

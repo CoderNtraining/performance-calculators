@@ -82,8 +82,8 @@ function ChecklistAnswer() {
     drivetrain: plan.drivetrain,
     fuelType: plan.fuel,
     cylinderCount: 8,
-    injectorDutyCycle: plan.dutyCycle,
-    baseFuelPressure: plan.railPsi,
+    injectorDutyCycle: plan.dutyCycle ?? 85,
+    baseFuelPressure: plan.railPsi ?? 43.5,
   });
   const flags = listLimitFlags(plan, undefined, undefined);
 

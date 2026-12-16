@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePlan, encodePlan, keepEmbedMode, normalizePlan, planFromSearchParams, planToSearchParams, sharePath, shareTargets } from '@/lib/buildState';
+import { decodePlan, encodePlan, keepEmbedMode, normalizePlan, parseGoalHp, planFromSearchParams, planToSearchParams, sharePath, shareTargets } from '@/lib/buildState';
 import { buildLeadMailto } from '@/lib/leadMail';
 
 describe('share links', () => {
@@ -27,9 +27,30 @@ describe('share links', () => {
     expect(plan.goalHp).toBe(500);
   });
 
+  it('keeps rail pressure, duty, redline, VE, and boost as entered, including outside the old clamps', () => {
+    expect(normalizePlan({ railPsi: 5 }).railPsi).toBe(5);
+    expect(normalizePlan({ railPsi: 58 }).railPsi).toBe(58);
+    expect(normalizePlan({ railPsi: 200 }).railPsi).toBe(200);
+    expect(normalizePlan({ railPsi: null }).railPsi).toBeNull();
+    expect(normalizePlan({ dutyCycle: 8 }).dutyCycle).toBe(8);
+    expect(normalizePlan({ maxRpm: 6 }).maxRpm).toBe(6);
+    expect(normalizePlan({ volumetricEfficiency: 9 }).volumetricEfficiency).toBe(9);
+    expect(normalizePlan({ boostPsi: 50 }).boostPsi).toBe(50);
+    expect(normalizePlan({}).railPsi).toBe(43.5);
+  });
+
+  it('keeps a horsepower goal outside 1–3000 instead of rewriting it', () => {
+    expect(parseGoalHp(4000)).toBe(4000);
+    expect(parseGoalHp(-5)).toBe(-5);
+    expect(parseGoalHp(0)).toBe(0);
+    expect(parseGoalHp(null)).toBeNull();
+    expect(parseGoalHp('')).toBeNull();
+    expect(planFromSearchParams(new URLSearchParams('goal=4000')).goalHp).toBe(4000);
+  });
+
   it('keeps an empty horsepower goal empty', () => {
     expect(normalizePlan({ goalHp: null }).goalHp).toBeNull();
-    expect(normalizePlan({ goalHp: 0 }).goalHp).toBeNull();
+    expect(normalizePlan({ goalHp: 0 }).goalHp).toBe(0);
     expect(planFromSearchParams(new URLSearchParams('goal=')).goalHp).toBeNull();
   });
 

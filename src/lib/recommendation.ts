@@ -1,9 +1,9 @@
-import { CalculationInput, CalculationResult, WarningItem } from '@/types/calculator';
+import { CalculationResult, NumericCalculationInput, WarningItem } from '@/types/calculator';
 import { calculateFuelSystem } from './calculators/fuel';
 import { pushWarning } from './calculators/shared';
 import { calculateTurboSizing } from './calculators/turbo';
 
-export function calculateRecommendations(input: CalculationInput): CalculationResult {
+export function calculateRecommendations(input: NumericCalculationInput): CalculationResult {
   const warnings: WarningItem[] = [];
   const turbo = input.selectedModes.includes('turbo') ? calculateTurboSizing(input) : undefined;
   const fuel = input.selectedModes.includes('fuel') ? calculateFuelSystem(input) : undefined;
@@ -20,7 +20,7 @@ export function calculateRecommendations(input: CalculationInput): CalculationRe
     pushWarning(warnings, 'Selected injector is near max capacity for this power target.');
   }
 
-  if (input.selectedModes.includes('fuel') && input.injectorDutyCycle > 90) {
+  if (input.selectedModes.includes('fuel') && input.injectorDutyCycle !== null && input.injectorDutyCycle > 90) {
     pushWarning(warnings, 'Injector duty cycle above 90% is generally unsafe for sustained operation.');
   }
 
