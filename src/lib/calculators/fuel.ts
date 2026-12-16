@@ -43,7 +43,8 @@ export function explainInjectorDemand(
   const dutyCycle = input.injectorDutyCycle / 100;
   const lbHrPerInjector = (estimatedCrankHp * bsfc) / (input.cylinderCount * dutyCycle);
   const ccAtRatedPressure = lbHrPerInjector * CC_PER_LB_HR;
-  const pressureRatio = Math.sqrt(input.baseFuelPressure / INJECTOR_RATED_PRESSURE_PSI);
+  const railPsi = input.baseFuelPressure > 0 ? input.baseFuelPressure : INJECTOR_RATED_PRESSURE_PSI;
+  const pressureRatio = Math.sqrt(railPsi / INJECTOR_RATED_PRESSURE_PSI);
   const ccAtRailPressure = ccAtRatedPressure / pressureRatio;
   const requiredInjectorCcMin = ccAtRailPressure * INJECTOR_MARGIN;
 

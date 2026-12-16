@@ -5,9 +5,11 @@ import { ChoiceWithOther } from '@/components/planner/ChoiceWithOther';
 import { Disclosure } from '@/components/planner/Disclosure';
 import { displacementHint, roadSpeedMph } from '@/lib/displacement';
 import { fieldError } from '@/lib/fieldValidation';
+import { boostWarning, dutyWarning, railWarning, rpmForMath, rpmWarning, veWarning } from '@/lib/numericInputs';
 import { FORM_SECTIONS, sectionSummary } from '@/lib/sectionSummaries';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct } from '@/types/products';
+import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 
@@ -35,13 +37,8 @@ function Field({
   );
 }
 
-function numberChange(raw: string, onValue: (value: number | null) => void) {
-  if (raw.trim() === '') {
-    onValue(null);
-    return;
-  }
-  const numeric = Number(raw);
-  onValue(Number.isFinite(numeric) ? numeric : null);
+function Note({ children }: { children: string }) {
+  return <p className="text-xs leading-5 text-[var(--text-muted)]" role="status">{children}</p>;
 }
 
 export function BuildForm({
@@ -64,9 +61,15 @@ export function BuildForm({
   const ciError = fieldError(plan, 'totalCubicInches');
   const ciHint = displacementHint(plan);
   const goalError = fieldError(plan, 'goalHp');
+  const roadRpm = rpmForMath(plan.maxRpm);
   const roadSpeed = plan.tireDiameter !== null && plan.gearRatio !== null
-    ? roadSpeedMph(plan.maxRpm, plan.tireDiameter, plan.gearRatio)
+    ? roadSpeedMph(roadRpm, plan.tireDiameter, plan.gearRatio)
     : null;
+  const railNote = railWarning(plan.railPsi);
+  const dutyNote = dutyWarning(plan.dutyCycle);
+  const rpmNote = rpmWarning(plan.maxRpm);
+  const veNote = veWarning(plan.volumetricEfficiency);
+  const boostNote = boostWarning(plan.boostPsi);
   const panels: Record<string, ReactNode> = {
     vehicle: (
       <Field id="vehicle" label="Vehicle" help="The vehicle this engine is going in. LS swap covers an engine in another car.">
@@ -98,18 +101,11 @@ export function BuildForm({
             label="Total cubic inches"
             help="Optional. 200–700. Leave it blank to keep the base engine size. The match % drops until a size is entered."
           >
-            <Input
+            <DraftNumberInput
               id="total-cubic-inches"
-              type="number"
-              inputMode="decimal"
-              min={200}
-              max={700}
-              step={0.1}
-              value={plan.totalCubicInches ?? ''}
-              aria-label="Total cubic inches"
-              aria-invalid={Boolean(ciError)}
-              aria-describedby="cubic-inches-note"
-              onChange={(event) => numberChange(event.target.value, (value) => update('totalCubicInches', value))}
+              label="Total cubic inches"
+              value={plan.totalCubicInches}
+              onCommit={(value) => update('totalCubicInches', value)}
             />
           </Field>
         )}
@@ -123,16 +119,12 @@ export function BuildForm({
     'power-goal': (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="goal-hp" label="Horsepower goal" help="Optional. 1–3000. The fuel check runs after a goal is entered.">
-          <Input
+          <DraftNumberInput
             id="goal-hp"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={3000}
-            value={plan.goalHp ?? ''}
-            aria-label="Horsepower goal"
-            aria-invalid={Boolean(goalError)}
-            onChange={(event) => numberChange(event.target.value, (value) => update('goalHp', value))}
+            label="Horsepower goal"
+            allowDecimal={false}
+            value={plan.goalHp}
+            onCommit={(value) => update('goalHp', value)}
           />
         </Field>
         {goalError && <p className="text-xs leading-5 text-[var(--warning)] sm:col-span-2" role="alert">{goalError}</p>}
@@ -237,7 +229,8 @@ export function BuildForm({
         </Field>
         {plan.powerAdder !== 'none' && (
           <Field id="boost-psi" label="Boost (psi)" help="Peak boost. The airflow calculator does not run until this is above 0.">
-            <Input id="boost-psi" type="number" inputMode="decimal" min={0} max={45} step={0.1} value={plan.boostPsi} aria-label="Boost psi" onChange={(event) => update('boostPsi', Number(event.target.value))} />
+            <DraftNumberInput id="boost-psi" label="Boost psi" value={plan.boostPsi} onCommit={(value) => update('boostPsi', value)} />
+            {boostNote && <Note>{boostNote}</Note>}
           </Field>
         )}
       </div>
@@ -257,17 +250,21 @@ export function BuildForm({
               {pumpChoices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </Select>
           </Field>
-          <Field id="duty-cycle" label="Injector duty cycle (%)" help="Default 85, matching the fuel calculator.">
-            <Input id="duty-cycle" type="number" inputMode="decimal" min={50} max={100} value={plan.dutyCycle} aria-label="Injector duty cycle" onChange={(event) => update('dutyCycle', Number(event.target.value))} />
+          <Field id="duty-cycle" label="Injector duty cycle (%)" help="Optional. Blank uses 85%, matching the fuel calculator. A number outside 50–100 is kept.">
+            <DraftNumberInput id="duty-cycle" label="Injector duty cycle" value={plan.dutyCycle} onCommit={(value) => update('dutyCycle', value)} />
+            {dutyNote && <Note>{dutyNote}</Note>}
           </Field>
-          <Field id="rail-psi" label="Rail pressure (psi)" help="Default 43.5 psi, the pressure the fuel calculator rates injectors at. Not a claim about this vehicle's stock rail.">
-            <Input id="rail-psi" type="number" inputMode="decimal" min={20} max={80} step={0.1} value={plan.railPsi} aria-label="Rail pressure" onChange={(event) => update('railPsi', Number(event.target.value))} />
+          <Field id="rail-psi" label="Rail pressure (psi)" help="Optional. Blank uses the 43.5 psi injector rating. 58 psi is a common returnless pressure. Direct injection can be far higher. The number is not forced into 20–80.">
+            <DraftNumberInput id="rail-psi" label="Rail pressure" value={plan.railPsi} onCommit={(value) => update('railPsi', value)} />
+            {railNote && <Note>{railNote}</Note>}
           </Field>
-          <Field id="redline" label="Redline (rpm)" help="Default 6,500 rpm. Used for airflow and the 1:1 road-speed figure.">
-            <Input id="redline" type="number" inputMode="numeric" min={1000} max={12000} value={plan.maxRpm} aria-label="Redline" onChange={(event) => update('maxRpm', Number(event.target.value))} />
+          <Field id="redline" label="Redline (rpm)" help="Optional. Blank uses 6,500 rpm for airflow and the 1:1 road-speed figure.">
+            <DraftNumberInput id="redline" label="Redline" allowDecimal={false} value={plan.maxRpm} onCommit={(value) => update('maxRpm', value)} />
+            {rpmNote && <Note>{rpmNote}</Note>}
           </Field>
-          <Field id="ve" label="Volumetric efficiency (%)" help="Default 90, matching the airflow calculator.">
-            <Input id="ve" type="number" inputMode="decimal" min={40} max={120} value={plan.volumetricEfficiency} aria-label="Volumetric efficiency" onChange={(event) => update('volumetricEfficiency', Number(event.target.value))} />
+          <Field id="ve" label="Volumetric efficiency (%)" help="Optional. Blank uses 90, matching the airflow calculator.">
+            <DraftNumberInput id="ve" label="Volumetric efficiency" value={plan.volumetricEfficiency} onCommit={(value) => update('volumetricEfficiency', value)} />
+            {veNote && <Note>{veNote}</Note>}
           </Field>
         </div>
       </div>
@@ -294,20 +291,20 @@ export function BuildForm({
           onChange={(value) => update('converterBrand', value)}
         />
         <Field id="converter-diameter" label="Converter diameter (in)" help="Optional. Inches.">
-          <Input id="converter-diameter" type="number" inputMode="decimal" min={7} max={18} step={0.1} value={plan.converterDiameter ?? ''} aria-label="Converter diameter" onChange={(event) => numberChange(event.target.value, (value) => update('converterDiameter', value))} />
+          <DraftNumberInput id="converter-diameter" label="Converter diameter" value={plan.converterDiameter} onCommit={(value) => update('converterDiameter', value)} />
         </Field>
         <Field id="converter-stall" label="Converter stall (rpm)" help="Optional. Stall speed in rpm.">
-          <Input id="converter-stall" type="number" inputMode="numeric" min={800} max={8000} value={plan.converterStall ?? ''} aria-label="Converter stall" onChange={(event) => numberChange(event.target.value, (value) => update('converterStall', value))} />
+          <DraftNumberInput id="converter-stall" label="Converter stall" allowDecimal={false} value={plan.converterStall} onCommit={(value) => update('converterStall', value)} />
         </Field>
       </div>
     ),
     wheels: (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="wheel-diameter" label="Wheel diameter (in)" help="Optional. Inches.">
-          <Input id="wheel-diameter" type="number" inputMode="decimal" min={14} max={22} step={0.5} value={plan.wheelDiameter ?? ''} aria-label="Wheel diameter" onChange={(event) => numberChange(event.target.value, (value) => update('wheelDiameter', value))} />
+          <DraftNumberInput id="wheel-diameter" label="Wheel diameter" value={plan.wheelDiameter} onCommit={(value) => update('wheelDiameter', value)} />
         </Field>
         <Field id="wheel-width" label="Wheel width (in)" help="Optional. Inches.">
-          <Input id="wheel-width" type="number" inputMode="decimal" min={4} max={18} step={0.5} value={plan.wheelWidth ?? ''} aria-label="Wheel width" onChange={(event) => numberChange(event.target.value, (value) => update('wheelWidth', value))} />
+          <DraftNumberInput id="wheel-width" label="Wheel width" value={plan.wheelWidth} onCommit={(value) => update('wheelWidth', value)} />
         </Field>
         <div className="sm:col-span-2">
           <ChoiceWithOther
@@ -320,7 +317,7 @@ export function BuildForm({
           />
         </div>
         <Field id="tire-diameter" label="Tire diameter (in)" help="Optional. Overall diameter in inches, used for road speed.">
-          <Input id="tire-diameter" type="number" inputMode="decimal" min={15} max={45} step={0.1} value={plan.tireDiameter ?? ''} aria-label="Tire diameter" onChange={(event) => numberChange(event.target.value, (value) => update('tireDiameter', value))} />
+          <DraftNumberInput id="tire-diameter" label="Tire diameter" value={plan.tireDiameter} onCommit={(value) => update('tireDiameter', value)} />
         </Field>
         <Field id="tire-type" label="Tire type" help="Optional.">
           <Select id="tire-type" value={plan.tireType} onChange={(event) => update('tireType', event.target.value as BuildPlan['tireType'])} aria-label="Tire type">
@@ -366,7 +363,7 @@ export function BuildForm({
             </Select>
           </Field>
           <Field id="gear-ratio" label="Ring and pinion" help="Optional. For example 3.73. Used with tire diameter for a 1:1 road speed.">
-            <Input id="gear-ratio" type="number" inputMode="decimal" min={2} max={6.5} step={0.01} value={plan.gearRatio ?? ''} aria-label="Gear ratio" onChange={(event) => numberChange(event.target.value, (value) => update('gearRatio', value))} />
+            <DraftNumberInput id="gear-ratio" label="Gear ratio" value={plan.gearRatio} onCommit={(value) => update('gearRatio', value)} />
           </Field>
         </div>
         <Field id="rear-notes" label="Rear end notes" help="Optional. Use this when the housing is not listed.">
@@ -375,7 +372,7 @@ export function BuildForm({
         <p className="text-sm leading-6 text-[var(--text-secondary)]">
           {roadSpeed === null
             ? 'Add tire diameter and a gear ratio to see a road speed. The formula is (rpm × tire diameter) / (gear × 336) at 1:1. It is not a dyno result.'
-            : `About ${Math.round(roadSpeed)} mph at ${plan.maxRpm} rpm in 1:1. Formula: (rpm × tire diameter) / (gear × 336). Not a dyno result.`}
+            : `About ${Math.round(roadSpeed)} mph at ${roadRpm} rpm in 1:1. Formula: (rpm × tire diameter) / (gear × 336). Not a dyno result.`}
         </p>
       </div>
     ),

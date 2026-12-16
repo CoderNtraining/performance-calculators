@@ -15,6 +15,7 @@ import { explainInjectorDemand } from '@/lib/calculators/fuel';
 import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculators/shared';
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { calculatorFuel, displacementLabel } from '@/lib/displacement';
+import { boostForMath, dutyForMath, railForMath, rpmForMath, veForMath } from '@/lib/numericInputs';
 import { EMBED_CONTENT_ID, embedHeightMessage } from '@/lib/embedSnippet';
 import { estimatePower } from '@/lib/powerEstimate';
 import { listLimitFlags } from '@/lib/missingParts';
@@ -154,8 +155,8 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
       drivetrain: plan.drivetrain,
       fuelType: calculatorFuel(plan),
       cylinderCount: 8,
-      injectorDutyCycle: plan.dutyCycle,
-      baseFuelPressure: plan.railPsi,
+      injectorDutyCycle: dutyForMath(plan.dutyCycle),
+      baseFuelPressure: railForMath(plan.railPsi),
     });
   }, [plan]);
 
@@ -166,21 +167,21 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const sizeLabel = displacementLabel(plan);
 
   const airflow = useMemo(() => {
-    if (plan.powerAdder !== 'none' && plan.boostPsi <= 0) return null;
+    if (plan.powerAdder !== 'none' && boostForMath(plan.boostPsi) <= 0) return null;
     return calculateTurboSizing({
       selectedModes: ['turbo'],
       sizingMode: 'boost',
       engineDisplacement: sizeLabel,
       cylinderCount: 8,
-      boostPsi: plan.powerAdder === 'none' ? 0 : plan.boostPsi,
-      maxRpm: plan.maxRpm,
-      volumetricEfficiency: plan.volumetricEfficiency,
+      boostPsi: plan.powerAdder === 'none' ? 0 : boostForMath(plan.boostPsi),
+      maxRpm: rpmForMath(plan.maxRpm),
+      volumetricEfficiency: veForMath(plan.volumetricEfficiency),
       horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
       horsepower: plan.goalHp ?? 0,
       drivetrain: plan.drivetrain,
       fuelType: calculatorFuel(plan),
-      baseFuelPressure: plan.railPsi,
-      injectorDutyCycle: plan.dutyCycle,
+      baseFuelPressure: railForMath(plan.railPsi),
+      injectorDutyCycle: dutyForMath(plan.dutyCycle),
     });
   }, [plan, sizeLabel]);
 
@@ -193,7 +194,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
     `${vehicle?.name ?? 'Vehicle'} / ${engine?.name ?? 'Engine'}`,
     `Goal: ${plan.goalHp === null ? 'not set' : plan.goalHp} ${plan.basis} hp on ${plan.fuelDetail} (${plan.use})`,
     `Cam ${plan.cam}, heads ${plan.heads}, intake ${plan.intake}, exhaust ${plan.exhaust}`,
-    `Power adder: ${plan.powerAdder}${plan.powerAdder === 'none' ? '' : ` at ${plan.boostPsi} psi`}`,
+    `Power adder: ${plan.powerAdder}${plan.powerAdder === 'none' ? '' : ` at ${plan.boostPsi ?? 'unset'} psi`}`,
     `Size used: ${sizeLabel}`,
     `Injectors: ${selectedInjector?.name ?? 'not selected'}`,
     `Pump: ${selectedPump?.name ?? 'not selected'}`,
@@ -367,7 +368,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
                     <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
                       The fuel calculator puts this goal at {Math.round(demand.estimatedCrankHp)} crank hp
                       {plan.basis === 'wheel' ? ' after its drivetrain-loss assumption' : ''}.
-                      At {plan.dutyCycle}% duty and {plan.railPsi} psi, it asks for {demand.requiredInjectorCcMin.toFixed(1)} cc per injector
+                      At {dutyForMath(plan.dutyCycle)}% duty and {railForMath(plan.railPsi)} psi{plan.railPsi === null ? ' (rail left blank, so the 43.5 psi rating is used)' : ''}, it asks for {demand.requiredInjectorCcMin.toFixed(1)} cc per injector
                       ({demand.lbHrPerInjector.toFixed(1)} lb/hr at {demand.ratedPressurePsi} psi, then corrected and given a 10% margin).
                       BSFC used: {demand.bsfc} on {fuelName}.
                     </p>
@@ -388,7 +389,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
                 <h2 className="text-xl font-semibold">Airflow check</h2>
                 {airflow ? (
                   <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-                    The turbo calculator, at {plan.powerAdder === 'none' ? '0 psi (naturally aspirated)' : `${plan.boostPsi} psi`}, {plan.maxRpm} rpm, and {plan.volumetricEfficiency}% VE on {sizeLabel}, calls for {airflow.requiredAirflowLbMin.toFixed(1)} lb/min.
+                    The turbo calculator, at {plan.powerAdder === 'none' ? '0 psi (naturally aspirated)' : `${boostForMath(plan.boostPsi)} psi`}, {rpmForMath(plan.maxRpm)} rpm, and {veForMath(plan.volumetricEfficiency)}% VE on {sizeLabel}, calls for {airflow.requiredAirflowLbMin.toFixed(1)} lb/min.
                     Pressure ratio: {airflow.pressureRatio.toFixed(3)}. This is airflow, not a horsepower promise.
                   </p>
                 ) : (

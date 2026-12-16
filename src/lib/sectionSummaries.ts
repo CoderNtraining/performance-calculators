@@ -119,13 +119,17 @@ export function sectionSummary(sectionId: string, plan: BuildPlan): string {
       return ratio(filled, 4, detail);
     }
     case 'engine-parts': {
-      const adder = plan.powerAdder === 'none' ? 'no power adder' : `${plan.powerAdder} at ${plan.boostPsi} psi`;
+      const adder = plan.powerAdder === 'none'
+        ? 'no power adder'
+        : `${plan.powerAdder} at ${plan.boostPsi === null ? 'boost not set' : `${plan.boostPsi} psi`}`;
       return `${plan.cam} cam · ${plan.heads} heads · ${adder}`;
     }
     case 'fuel-system': {
       const picked = (plan.injectorId ? 1 : 0) + (plan.pumpId ? 1 : 0);
       const detail = picked === 0 ? 'No injector or pump' : `${picked} part${picked === 1 ? '' : 's'} picked`;
-      return `${detail} · ${plan.dutyCycle}% duty · ${plan.railPsi} psi`;
+      const duty = plan.dutyCycle === null ? 'duty not set' : `${plan.dutyCycle}% duty`;
+      const rail = plan.railPsi === null ? 'rail not set' : `${plan.railPsi} psi`;
+      return `${detail} · ${duty} · ${rail}`;
     }
     case 'drivetrain': {
       const filled = (plan.transmission ? 1 : 0)

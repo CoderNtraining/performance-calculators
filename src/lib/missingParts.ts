@@ -1,5 +1,6 @@
 import { DEFAULT_CUSTOMER_GOAL } from '@/config/field-requirements';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
+import { boostForMath, dutyForMath, railForMath } from '@/lib/numericInputs';
 import { isFieldRequired } from '@/lib/fieldValidation';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct } from '@/types/products';
@@ -44,8 +45,8 @@ export function listLimitFlags(
     drivetrain: plan.drivetrain,
     fuelType: plan.fuel,
     cylinderCount: 8,
-    injectorDutyCycle: plan.dutyCycle,
-    baseFuelPressure: plan.railPsi,
+    injectorDutyCycle: dutyForMath(plan.dutyCycle),
+    baseFuelPressure: railForMath(plan.railPsi),
   });
   const crankText = `${Math.round(demand.estimatedCrankHp)} crank hp`;
 
@@ -54,7 +55,7 @@ export function listLimitFlags(
       id: 'injectors-missing',
       severity: 'missing',
       title: 'Injectors are not selected',
-      detail: `The fuel calculator calls for about ${demand.requiredInjectorCcMin.toFixed(1)} cc per injector at these inputs (${crankText}, ${plan.dutyCycle}% duty, ${plan.railPsi} psi rail, ${plan.fuel === 'e85' ? 'E85' : 'pump gas'}). That number includes the calculator's 10% margin.`,
+      detail: `The fuel calculator calls for about ${demand.requiredInjectorCcMin.toFixed(1)} cc per injector at these inputs (${crankText}, ${dutyForMath(plan.dutyCycle)}% duty, ${railForMath(plan.railPsi)} psi rail, ${plan.fuel === 'e85' ? 'E85' : 'pump gas'}). That number includes the calculator's 10% margin.`,
     });
   } else if (injector.cc < demand.requiredInjectorCcMin) {
     flags.push({
@@ -105,7 +106,7 @@ export function listLimitFlags(
     });
   }
 
-  if (plan.powerAdder !== 'none' && plan.boostPsi <= 0) {
+  if (plan.powerAdder !== 'none' && boostForMath(plan.boostPsi) <= 0) {
     flags.push({
       id: 'boost-missing',
       severity: 'missing',

@@ -13,6 +13,7 @@ import { calculateRecommendations } from '@/lib/recommendation';
 import { formatInjectorCc } from '@/lib/calculators/shared';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
 import { validateInputs } from '@/lib/validation';
+import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
 import { CalculationInput, CalculatorMode, CalculationResult, SizingMode } from '@/types/calculator';
 import { FieldRow } from '@/components/calculator/FieldRow';
 import { FuelSystemRecommendationCard } from '@/components/calculator/FuelSystemRecommendationCard';
@@ -398,14 +399,15 @@ export function CalculatorApp() {
                     </div>
                   </FieldRow>
 
-                  <FieldRow label="Base Fuel Pressure (psi)" info="Base rail pressure for injector flow correction.">
-                    <Input
-                      type="number"
-                      min={20}
-                      max={60}
-                      step={0.1}
+                  <FieldRow label="Base Fuel Pressure (psi)" info="Base rail pressure for injector flow correction. Blank uses 43.5 psi. The value is not forced into 20–80.">
+                    <DraftNumberInput
+                      id="base-fuel-pressure"
+                      label="Base fuel pressure"
                       value={input.baseFuelPressure}
-                      onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, baseFuelPressure: Number(e.target.value) }))}
+                      onCommit={(value) => setInput((prev: CalculationInput) => ({
+                        ...prev,
+                        baseFuelPressure: value !== null && value > 0 ? value : 43.5,
+                      }))}
                     />
                   </FieldRow>
 
