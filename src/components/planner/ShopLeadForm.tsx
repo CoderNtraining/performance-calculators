@@ -90,7 +90,7 @@ export function ShopLeadForm({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             rows={3}
-            className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm"
+            className="mt-2 min-h-11 w-full rounded-lg border px-3 py-2 text-sm"
             style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface-muted)', color: 'var(--text-primary)' }}
           />
         </label>

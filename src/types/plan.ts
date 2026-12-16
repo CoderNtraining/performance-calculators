@@ -7,6 +7,13 @@ export type HeadsChoice = 'stock' | 'ported';
 export type IntakeChoice = 'stock' | 'aftermarket';
 export type ExhaustChoice = 'stock' | 'headers';
 export type PowerAdder = 'none' | 'turbo' | 'supercharger';
+export type FuelDetail = 'pump_91' | 'pump_93' | 'e85' | 'race' | 'methanol';
+export type EcuType = '' | 'stock' | 'standalone' | 'other';
+export type StandaloneEcu = '' | 'holley' | 'fueltech' | 'haltech' | 'ms3' | 'other';
+export type TuneType = '' | 'dyno' | 'mail-order' | 'none';
+export type TireType = '' | 'radial' | 'drag-radial' | 'slick';
+export type RearEndType = '' | '8.8' | '9-inch' | '12-bolt' | 'dana-60' | 'other';
+export type SuspensionSetup = '' | 'stock' | 'lowered' | 'drag' | 'handling';
 
 export interface BuildPlan {
   v: 1;
@@ -30,4 +37,27 @@ export interface BuildPlan {
   railPsi: number;
   maxRpm: number;
   volumetricEfficiency: number;
+  bore: boolean;
+  stroker: boolean;
+  totalCubicInches: number | null;
+  converterBrand: string;
+  converterDiameter: number | null;
+  converterStall: number | null;
+  wheelDiameter: number | null;
+  wheelWidth: number | null;
+  tireSize: string;
+  tireDiameter: number | null;
+  tireType: TireType;
+  brakeFront: string;
+  brakeRear: string;
+  rearEndType: RearEndType;
+  rearEndNotes: string;
+  gearRatio: number | null;
+  suspension: SuspensionSetup;
+  suspensionNotes: string;
+  fuelDetail: FuelDetail;
+  ecuType: EcuType;
+  standaloneEcu: StandaloneEcu;
+  tuneType: TuneType;
+  ecuNotes: string;
 }

@@ -1,5 +1,6 @@
-import { highestFactoryHp } from '@/lib/powerRange';
+import { DEFAULT_CUSTOMER_GOAL } from '@/config/field-requirements';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
+import { isFieldRequired } from '@/lib/fieldValidation';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct } from '@/types/products';
 
@@ -28,6 +29,7 @@ export function listLimitFlags(
 ): LimitFlag[] {
   const flags: LimitFlag[] = [];
   if (plan.goalHp === null) {
+    if (!isFieldRequired(DEFAULT_CUSTOMER_GOAL, 'goalHp')) return [];
     return [{
       id: 'goal-missing',
       severity: 'missing',
@@ -100,19 +102,6 @@ export function listLimitFlags(
       severity: 'check',
       title: 'Transmission limit is not cited',
       detail: `${name} is on the plan. BuildIQ does not have a cited torque capacity for it, so this is a reminder to check with a builder, not a rated limit.`,
-    });
-  }
-
-  const factory = highestFactoryHp(plan.engineId);
-  if (factory && demand.estimatedCrankHp > factory.horsepower) {
-    const basisNote = plan.basis === 'wheel'
-      ? ` ${Math.round(demand.estimatedCrankHp)} crank hp uses this calculator's drivetrain-loss assumption (${plan.drivetrain === 'manual' ? '15% manual' : '18% auto'}), not a measurement.`
-      : '';
-    flags.push({
-      id: 'internals',
-      severity: 'limit',
-      title: 'Goal is above the highest stored factory rating',
-      detail: `The highest GM rating stored for this engine is ${factory.horsepower} hp (${factory.summary}).${basisNote} BuildIQ does not have a cited failure point for the stock pistons, rods, or bearings.`,
     });
   }
 
