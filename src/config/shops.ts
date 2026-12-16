@@ -20,6 +20,8 @@ export interface ShopConfig {
   primary: string;
   primaryHover: string;
   onPrimary: string;
+  /** Solid focus ring. At least 3:1 on the card and the page. */
+  focus: string;
   logoSrc: string;
   logoWidth: number;
   logoHeight: number;
@@ -49,6 +51,7 @@ export const shops: ShopConfig[] = [
     primary: '#CF2928',
     primaryHover: '#A8201F',
     onPrimary: '#FFFFFF',
+    focus: '#CF2928',
     logoSrc: '/shops/rowans-rides-logo.png',
     logoWidth: 452,
     logoHeight: 184,
@@ -71,6 +74,7 @@ export const shops: ShopConfig[] = [
     primary: '#FF643D',
     primaryHover: '#E45632',
     onPrimary: '#111111',
+    focus: '#FF643D',
     logoSrc: '/shops/strong-speed-works-logo.png',
     logoWidth: 512,
     logoHeight: 457,
@@ -99,6 +103,7 @@ export function shopThemeStyle(shop: ShopConfig): CSSProperties {
     ['--brand-primary' as string]: shop.primary,
     ['--brand-primary-hover' as string]: shop.primaryHover,
     ['--on-primary' as string]: shop.onPrimary,
+    ['--focus-ring' as string]: shop.focus,
     ['--warning' as string]: shop.colorScheme === 'light' ? '#9A3412' : '#F59E0B',
     ['--danger' as string]: shop.colorScheme === 'light' ? '#B91C1C' : '#F87171',
   };

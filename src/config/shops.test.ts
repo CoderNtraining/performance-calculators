@@ -24,6 +24,8 @@ describe('shop brand contrast', () => {
       expect(contrast(shop.control, shop.surface)).toBeGreaterThanOrEqual(3);
       expect(contrast(shop.control, shop.background)).toBeGreaterThanOrEqual(3);
       expect(contrast(shop.control, shop.surfaceMuted)).toBeGreaterThanOrEqual(3);
+      expect(contrast(shop.focus, shop.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(shop.focus, shop.background)).toBeGreaterThanOrEqual(3);
       expect(shop.leadEmail).toBeNull();
     }
   });
@@ -33,6 +35,13 @@ describe('shop brand contrast', () => {
       for (const adjacent of [shop.surface, shop.background, shop.surfaceMuted] as const) {
         expect(contrast(shop.control, adjacent)).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it('keeps the focus ring at 3:1 on the card and the page', () => {
+    for (const shop of shops) {
+      expect(contrast(shop.focus, shop.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(shop.focus, shop.background)).toBeGreaterThanOrEqual(3);
     }
   });
 });
