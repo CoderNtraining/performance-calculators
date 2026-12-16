@@ -6,7 +6,7 @@ const buttonClasses: Record<ButtonVariant, string> = {
   primary:
     'border-transparent bg-[var(--brand-primary)] text-[var(--on-primary,var(--text-primary))] shadow-[0_18px_30px_rgba(37,99,235,0.22)] hover:bg-[var(--brand-primary-hover)] active:translate-y-0 active:scale-[0.99]',
   secondary:
-    'border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] active:translate-y-0 active:scale-[0.99]',
+    'border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-muted)] focus-visible:border-[var(--border-strong)] active:translate-y-0 active:scale-[0.99]',
   ghost:
     'border-[var(--border-subtle)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] active:translate-y-0',
 };

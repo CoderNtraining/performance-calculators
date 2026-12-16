@@ -69,7 +69,7 @@ body[data-shop-theme]::before {
 .shop-theme section {
   background-color: var(--bg-surface);
   background-image: none;
-  border-color: var(--border-strong);
+  border-color: var(--border-subtle);
   color: var(--text-primary);
 }
 body[data-demo-view='true'] nextjs-portal,

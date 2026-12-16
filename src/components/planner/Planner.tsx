@@ -294,7 +294,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
           <div className="flex flex-wrap items-center gap-4">
             <Image
               src={shop.logoSrc}
-              alt=""
+              alt={`${shop.name} logo`}
               width={shop.logoWidth}
               height={shop.logoHeight}
               className="h-16 w-auto max-w-[min(100%,240px)] object-contain object-left sm:h-20"

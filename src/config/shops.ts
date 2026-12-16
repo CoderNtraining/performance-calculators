@@ -13,7 +13,10 @@ export interface ShopConfig {
   text: string;
   textSecondary: string;
   muted: string;
+  /** Decorative dividers only. Not used on form controls. */
   line: string;
+  /** Border of inputs, selects, and outlined buttons. At least 3:1 on the card and the page. */
+  control: string;
   primary: string;
   primaryHover: string;
   onPrimary: string;
@@ -42,6 +45,7 @@ export const shops: ShopConfig[] = [
     textSecondary: '#171717',
     muted: '#646464',
     line: '#DEDEDB',
+    control: '#767676',
     primary: '#CF2928',
     primaryHover: '#A8201F',
     onPrimary: '#FFFFFF',
@@ -63,6 +67,7 @@ export const shops: ShopConfig[] = [
     textSecondary: '#F6F6F3',
     muted: '#C8C8C2',
     line: '#363636',
+    control: '#8A8A8A',
     primary: '#FF643D',
     primaryHover: '#E45632',
     onPrimary: '#111111',
@@ -87,7 +92,7 @@ export function shopThemeStyle(shop: ShopConfig): CSSProperties {
     ['--bg-surface-elevated' as string]: shop.surface,
     ['--bg-surface-muted' as string]: shop.surfaceMuted,
     ['--border-subtle' as string]: shop.line,
-    ['--border-strong' as string]: shop.line,
+    ['--border-strong' as string]: shop.control,
     ['--text-primary' as string]: shop.text,
     ['--text-secondary' as string]: shop.textSecondary,
     ['--text-muted' as string]: shop.muted,

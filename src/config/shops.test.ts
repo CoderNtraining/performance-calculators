@@ -20,7 +20,19 @@ describe('shop brand contrast', () => {
       expect(contrast(shop.muted, shop.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(shop.muted, shop.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(shop.onPrimary, shop.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(shop.control).not.toBe(shop.line);
+      expect(contrast(shop.control, shop.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(shop.control, shop.background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(shop.control, shop.surfaceMuted)).toBeGreaterThanOrEqual(3);
       expect(shop.leadEmail).toBeNull();
+    }
+  });
+
+  it('keeps form-control borders at 3:1 on the card, the page, and the hover fill', () => {
+    for (const shop of shops) {
+      for (const adjacent of [shop.surface, shop.background, shop.surfaceMuted] as const) {
+        expect(contrast(shop.control, adjacent)).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 });
