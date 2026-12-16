@@ -1,5 +1,5 @@
 import { TURBOS } from '@/data/turbos';
-import { CalculationInput, TurboBoostRow, TurboCalculationResult, TurboFallbackSpecs } from '@/types/calculator';
+import { NumericCalculationInput, TurboBoostRow, TurboCalculationResult, TurboFallbackSpecs } from '@/types/calculator';
 import { TurboProduct } from '@/types/products';
 import { parseEngineDisplacement } from '../parsing';
 
@@ -32,7 +32,7 @@ function getEstimatedCrankHp(cubicInches: number, rpm: number, ve: number, press
   return Math.min(airflowLbMin * 10, airflowCap * 10);
 }
 
-function buildBoostRows(input: CalculationInput, selectedTurbo?: TurboProduct): TurboBoostRow[] {
+function buildBoostRows(input: NumericCalculationInput, selectedTurbo?: TurboProduct): TurboBoostRow[] {
   const parsed = parseEngineDisplacement(input.engineDisplacement);
   if (!parsed) return [];
 
@@ -57,7 +57,7 @@ function buildBoostRows(input: CalculationInput, selectedTurbo?: TurboProduct): 
   });
 }
 
-export function calculateTurboSizing(input: CalculationInput): TurboCalculationResult | null {
+export function calculateTurboSizing(input: NumericCalculationInput): TurboCalculationResult | null {
   const parsed = parseEngineDisplacement(input.engineDisplacement);
   if (!parsed) return null;
 

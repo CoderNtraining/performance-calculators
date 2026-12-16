@@ -14,7 +14,7 @@ import { formatInjectorCc } from '@/lib/calculators/shared';
 import { getHeadroomPercent } from '@/lib/recommendationDisplay';
 import { validateInputs } from '@/lib/validation';
 import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
-import { CalculationInput, CalculatorMode, CalculationResult, SizingMode } from '@/types/calculator';
+import { CalculationInput, CalculatorMode, CalculationResult, NumericCalculationInput, SizingMode } from '@/types/calculator';
 import { FieldRow } from '@/components/calculator/FieldRow';
 import { FuelSystemRecommendationCard } from '@/components/calculator/FuelSystemRecommendationCard';
 import { InjectorRecommendationCard } from '@/components/calculator/InjectorRecommendationCard';
@@ -91,7 +91,16 @@ export function CalculatorApp() {
       return;
     }
 
-    const calculationResult = calculateRecommendations(input);
+    const runnable: NumericCalculationInput = {
+      ...input,
+      cylinderCount: input.cylinderCount ?? 0,
+      boostPsi: input.boostPsi ?? 0,
+      maxRpm: input.maxRpm ?? 0,
+      volumetricEfficiency: input.volumetricEfficiency ?? 0,
+      horsepower: input.horsepower ?? 0,
+      injectorDutyCycle: input.injectorDutyCycle ?? 0,
+    };
+    const calculationResult = calculateRecommendations(runnable);
     setResult(calculationResult);
     handleCalculate(calculationResult);
   }
@@ -247,18 +256,21 @@ export function CalculatorApp() {
                 <FieldRow label="Engine Displacement" info="Accepts liters or cubic inches. Ex: 5.3L, 408ci.">
                   <div className="space-y-1">
                     <Input
+                      id="engine-displacement"
                       value={input.engineDisplacement}
                       onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, engineDisplacement: e.target.value }))}
                       onBlur={() => setInput((prev: CalculationInput) => ({ ...prev, engineDisplacement: formatDisplacementInput(prev.engineDisplacement) }))}
                       placeholder="5.3L or 408ci"
                       aria-label="Engine displacement"
+                      aria-invalid={!parseEngineDisplacement(input.engineDisplacement)}
+                      aria-describedby={parseEngineDisplacement(input.engineDisplacement) ? undefined : 'engine-displacement-invalid'}
                     />
                     {parseEngineDisplacement(input.engineDisplacement) ? (
                       <p className="text-xs text-[var(--text-muted)]">
                         Normalized: {formatNumber(parseEngineDisplacement(input.engineDisplacement)!.liters, 2)}L / {Math.round(parseEngineDisplacement(input.engineDisplacement)!.cubicInches)}ci
                       </p>
                     ) : (
-                      <p className="text-xs text-[var(--warning)]">Enter displacement like 5.3, 5.3L, 408, or 408ci.</p>
+                      <p id="engine-displacement-invalid" className="text-xs leading-5 text-[var(--warning)]" role="status" aria-live="polite">Enter displacement like 5.3, 5.3L, 408, or 408ci. Blank, zero, and negative values are not used.</p>
                     )}
                   </div>
                 </FieldRow>
@@ -266,12 +278,14 @@ export function CalculatorApp() {
                 {(activeTab === 'fuel' || (activeTab === 'turbo' && sizingMode === 'hp')) && (
                   <FieldRow label="Horsepower" info="Target power value for this build.">
                     <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        type="number"
-                        min={1}
-                        max={3000}
+                      <DraftNumberInput
+                        id="calculator-horsepower"
+                        label="Horsepower"
+                        allowDecimal={false}
                         value={input.horsepower}
-                        onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: Number(e.target.value) }))}
+                        note={input.horsepower !== null && input.horsepower <= 0 ? 'Horsepower must be greater than 0. This number is kept and is not used.' : null}
+                        blankUses="no horsepower"
+                        onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: value }))}
                       />
                       <Select
                         value={input.horsepowerType}
@@ -299,12 +313,13 @@ export function CalculatorApp() {
 
                 {activeTab === 'turbo' && sizingMode === 'boost' && (
                   <FieldRow label="Boost Pressure (PSI)" info="Target manifold pressure above atmospheric pressure.">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={50}
+                    <DraftNumberInput
+                      id="calculator-boost"
+                      label="Boost pressure"
                       value={input.boostPsi}
-                      onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: Number(e.target.value) }))}
+                      note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                      blankUses="no boost"
+                      onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                     />
                   </FieldRow>
                 )}
@@ -337,21 +352,26 @@ export function CalculatorApp() {
               {showAdvanced && (
                 <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FieldRow label="Cylinder Count" info="Total cylinder count for airflow and injector sizing.">
-                    <Input
-                      type="number"
-                      min={1}
+                    <DraftNumberInput
+                      id="calculator-cylinders"
+                      label="Cylinder count"
+                      allowDecimal={false}
                       value={input.cylinderCount}
-                      onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, cylinderCount: Number(e.target.value) }))}
+                      note={input.cylinderCount !== null && input.cylinderCount < 1 ? 'Cylinder count must be greater than 0. This number is kept and is not used.' : null}
+                      blankUses="no cylinder count"
+                      onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, cylinderCount: value }))}
                     />
                   </FieldRow>
 
                   <FieldRow label="Max RPM" info="Engine redline; impacts turbo airflow estimation.">
-                    <Input
-                      type="number"
-                      min={1000}
-                      max={12000}
+                    <DraftNumberInput
+                      id="calculator-rpm"
+                      label="Max RPM"
+                      allowDecimal={false}
                       value={input.maxRpm}
-                      onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, maxRpm: Number(e.target.value) }))}
+                      note={input.maxRpm !== null && input.maxRpm <= 0 ? 'Max RPM must be greater than 0. This number is kept and is not used.' : null}
+                      blankUses="no redline"
+                      onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, maxRpm: value }))}
                     />
                   </FieldRow>
 
@@ -362,17 +382,18 @@ export function CalculatorApp() {
                         min={40}
                         max={120}
                         step={1}
-                        value={input.volumetricEfficiency}
+                        value={input.volumetricEfficiency ?? 90}
                         onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, volumetricEfficiency: Number(e.target.value) }))}
                         aria-label="Volumetric efficiency"
                         className="w-full"
                       />
-                      <Input
-                        type="number"
-                        min={40}
-                        max={120}
+                      <DraftNumberInput
+                        id="calculator-ve"
+                        label="Volumetric efficiency"
                         value={input.volumetricEfficiency}
-                        onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, volumetricEfficiency: Number(e.target.value) }))}
+                        note={input.volumetricEfficiency !== null && input.volumetricEfficiency <= 0 ? 'Volumetric efficiency must be greater than 0. This number is kept and is not used.' : null}
+                        blankUses="90% volumetric efficiency"
+                        onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, volumetricEfficiency: value }))}
                       />
                     </div>
                   </FieldRow>
@@ -384,17 +405,18 @@ export function CalculatorApp() {
                         min={50}
                         max={100}
                         step={1}
-                        value={input.injectorDutyCycle}
+                        value={input.injectorDutyCycle ?? 85}
                         onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, injectorDutyCycle: Number(e.target.value) }))}
                         aria-label="Injector duty cycle"
                         className="w-full"
                       />
-                      <Input
-                        type="number"
-                        min={50}
-                        max={100}
+                      <DraftNumberInput
+                        id="calculator-duty"
+                        label="Injector duty cycle"
                         value={input.injectorDutyCycle}
-                        onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, injectorDutyCycle: Number(e.target.value) }))}
+                        note={input.injectorDutyCycle !== null && input.injectorDutyCycle <= 0 ? 'Injector duty must be greater than 0. This number is kept and is not used.' : null}
+                        blankUses="85% duty"
+                        onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, injectorDutyCycle: value }))}
                       />
                     </div>
                   </FieldRow>
@@ -405,6 +427,7 @@ export function CalculatorApp() {
                       label="Base fuel pressure"
                       placeholder="43.5"
                       value={input.baseFuelPressure}
+                      note={input.baseFuelPressure !== null && input.baseFuelPressure <= 0 ? 'Fuel pressure must be greater than 0, or leave it blank. 0 and negative values are kept and are not rewritten to 43.5.' : null}
                       blankUses="the 43.5 psi rating"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({
                         ...prev,
@@ -415,12 +438,13 @@ export function CalculatorApp() {
 
                   {activeTab === 'turbo' && sizingMode === 'hp' && (
                     <FieldRow label="Boost Pressure (PSI)" info="Target manifold pressure above atmospheric pressure.">
-                      <Input
-                        type="number"
-                        min={0}
-                        max={50}
+                      <DraftNumberInput
+                        id="calculator-boost-advanced"
+                        label="Boost pressure"
                         value={input.boostPsi}
-                        onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: Number(e.target.value) }))}
+                        note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                        blankUses="no boost"
+                        onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                       />
                     </FieldRow>
                   )}
@@ -428,12 +452,14 @@ export function CalculatorApp() {
                   {activeTab === 'turbo' && sizingMode === 'boost' && (
                     <FieldRow label="Horsepower" info="Target power value for this build.">
                       <div className="grid grid-cols-2 gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={3000}
+                        <DraftNumberInput
+                          id="calculator-horsepower-boost"
+                          label="Horsepower"
+                          allowDecimal={false}
                           value={input.horsepower}
-                          onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: Number(e.target.value) }))}
+                          note={input.horsepower !== null && input.horsepower <= 0 ? 'Horsepower must be greater than 0. This number is kept and is not used.' : null}
+                          blankUses="no horsepower"
+                          onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, horsepower: value }))}
                         />
                         <Select
                           value={input.horsepowerType}
@@ -449,12 +475,13 @@ export function CalculatorApp() {
 
                   {activeTab === 'fuel' && (
                     <FieldRow label="Boost Pressure (PSI)" info="Target manifold pressure above atmospheric pressure.">
-                      <Input
-                        type="number"
-                        min={0}
-                        max={50}
+                      <DraftNumberInput
+                        id="calculator-boost-fuel"
+                        label="Boost pressure"
                         value={input.boostPsi}
-                        onChange={(e) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: Number(e.target.value) }))}
+                        note={input.boostPsi !== null && input.boostPsi < 0 ? 'Negative boost is kept and is not used.' : null}
+                        blankUses="no boost"
+                        onCommit={(value) => setInput((prev: CalculationInput) => ({ ...prev, boostPsi: value }))}
                       />
                     </FieldRow>
                   )}

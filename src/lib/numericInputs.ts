@@ -52,9 +52,16 @@ export function veForMath(value: number | null): number {
   return positiveOr(value, VE_WHEN_EMPTY);
 }
 
-export function boostForMath(value: number | null): number {
-  if (value === null || !Number.isFinite(value) || value < 0) return 0;
+/** Null and negative boost are excluded. They are not coerced to 0. */
+export function boostForMath(value: number | null): number | null {
+  if (value === null || !Number.isFinite(value) || value < 0) return null;
   return value;
+}
+
+/** Negative boost falls back to the planner default so it is not treated as 0 psi. */
+export function boostPsiUsed(value: number | null, whenNegative = 8): number {
+  if (value !== null && Number.isFinite(value) && value < 0) return whenNegative;
+  return boostForMath(value) ?? 0;
 }
 
 export function railWarning(value: number | null): string | null {
@@ -102,9 +109,39 @@ export function veWarning(value: number | null): string | null {
 }
 
 export function boostWarning(value: number | null): string | null {
-  if (value === null || value < 0) return null;
+  if (value === null) return null;
+  if (value < 0) {
+    return 'Negative boost isn’t used, and it is not treated as 0 psi. The calculator is still using 8 psi. The text you typed is unchanged.';
+  }
   if (value > 45) {
     return 'Kept as entered. Street boost is often under 45 psi. The calculator uses this number as entered.';
   }
+  return null;
+}
+
+export function goalHpError(value: number | null): string | null {
+  if (value === null) return null;
+  if (value < 1 || value > 3000) {
+    return 'Horsepower goal must be from 1 to 3000. This number is kept and is not used.';
+  }
+  return null;
+}
+
+export function cubicInchError(value: number | null): string | null {
+  if (value === null) return null;
+  if (value < 200 || value > 700) {
+    return 'Total cubic inches must be from 200 to 700. This number is kept and is not used. The base engine size is used instead.';
+  }
+  return null;
+}
+
+export function positiveNumberError(value: number | null, label: string): string | null {
+  if (value === null || value > 0) return null;
+  return `${label} must be a positive number. This value is kept and is not used.`;
+}
+
+export function calculatorNumberError(value: number | null, label: string, detail: string): string | null {
+  if (value === null) return null;
+  if (value <= 0) return `${label} ${detail} This number is kept and is not used.`;
   return null;
 }

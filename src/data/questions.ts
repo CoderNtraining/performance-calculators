@@ -1,4 +1,4 @@
-import { CalculationInput } from '@/types/calculator';
+import { NumericCalculationInput } from '@/types/calculator';
 import { normalizePlan, planToSearchParams } from '@/lib/buildState';
 import { BuildPlan } from '@/types/plan';
 
@@ -9,7 +9,7 @@ export interface QuestionSpec {
   kind: 'fuel' | 'airflow' | 'checklist';
   /** Planner query string. Numbers on the page come from the calculators, not from this copy. */
   plannerHref: string;
-  input: CalculationInput;
+  input: NumericCalculationInput;
 }
 
 function questionHref(partial: Partial<BuildPlan>): string {
@@ -19,7 +19,7 @@ function questionHref(partial: Partial<BuildPlan>): string {
 }
 
 const fuelBase = {
-  selectedModes: ['fuel'] as CalculationInput['selectedModes'],
+  selectedModes: ['fuel'] as NumericCalculationInput['selectedModes'],
   sizingMode: 'hp' as const,
   engineDisplacement: '5.3L',
   cylinderCount: 8,

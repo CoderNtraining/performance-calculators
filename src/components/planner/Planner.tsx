@@ -10,12 +10,12 @@ import { getEngine, getVehicle, vehicles } from '@/data/engines';
 import { FUEL_SYSTEMS } from '@/data/fuelSystems';
 import { INJECTORS } from '@/data/injectors';
 import { track } from '@/lib/analytics';
-import { DEFAULT_PLAN, keepEmbedMode, normalizePlan, planFromSearchParams, shareTargets } from '@/lib/buildState';
+import { DEFAULT_PLAN, goalHpInRange, keepEmbedMode, normalizePlan, planFromSearchParams, shareTargets } from '@/lib/buildState';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
 import { calculateHeadroomStatus, formatHeadroomPercent } from '@/lib/calculators/shared';
 import { calculateTurboSizing } from '@/lib/calculators/turbo';
 import { calculatorFuel, displacementLabel } from '@/lib/displacement';
-import { boostForMath, dutyForMath, railForMath, rpmForMath, veForMath } from '@/lib/numericInputs';
+import { boostForMath, boostPsiUsed, dutyForMath, railForMath, rpmForMath, veForMath } from '@/lib/numericInputs';
 import { EMBED_CONTENT_ID, embedHeightMessage } from '@/lib/embedSnippet';
 import { estimatePower } from '@/lib/powerEstimate';
 import { listLimitFlags } from '@/lib/missingParts';
@@ -148,16 +148,16 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const estimate = useMemo(() => estimatePower(plan), [plan]);
   const progress = optionalDetailProgress(plan);
   const demand = useMemo(() => {
-    if (plan.goalHp === null) return null;
+    if (!goalHpInRange(plan.goalHp)) return null;
     return explainInjectorDemand({
-      horsepower: plan.goalHp,
+      horsepower: plan.goalHp ?? 0,
       horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
       drivetrain: plan.drivetrain,
       fuelType: calculatorFuel(plan),
       cylinderCount: 8,
       injectorDutyCycle: dutyForMath(plan.dutyCycle),
       baseFuelPressure: plan.railPsi !== null && plan.railPsi > 0 ? plan.railPsi : null,
-      boostPsi: boostForMath(plan.boostPsi),
+      boostPsi: boostForMath(plan.boostPsi) ?? 0,
       boostReferenced: plan.railBoostReferenced,
     });
   }, [plan]);
@@ -169,13 +169,14 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
   const sizeLabel = displacementLabel(plan);
 
   const airflow = useMemo(() => {
-    if (plan.powerAdder !== 'none' && boostForMath(plan.boostPsi) <= 0) return null;
+    const appliedBoost = plan.powerAdder === 'none' ? 0 : boostPsiUsed(plan.boostPsi);
+    if (plan.powerAdder !== 'none' && appliedBoost <= 0) return null;
     return calculateTurboSizing({
       selectedModes: ['turbo'],
       sizingMode: 'boost',
       engineDisplacement: sizeLabel,
       cylinderCount: 8,
-      boostPsi: plan.powerAdder === 'none' ? 0 : boostForMath(plan.boostPsi),
+      boostPsi: appliedBoost,
       maxRpm: rpmForMath(plan.maxRpm),
       volumetricEfficiency: veForMath(plan.volumetricEfficiency),
       horsepowerType: plan.basis === 'wheel' ? 'rwhp' : 'crank',
@@ -391,7 +392,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
                 <h2 className="text-xl font-semibold">Airflow check</h2>
                 {airflow ? (
                   <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-                    The turbo calculator, at {plan.powerAdder === 'none' ? '0 psi (naturally aspirated)' : `${boostForMath(plan.boostPsi)} psi`}, {rpmForMath(plan.maxRpm)} rpm, and {veForMath(plan.volumetricEfficiency)}% VE on {sizeLabel}, calls for {airflow.requiredAirflowLbMin.toFixed(1)} lb/min.
+                    The turbo calculator, at {plan.powerAdder === 'none' ? '0 psi (naturally aspirated)' : `${boostPsiUsed(plan.boostPsi)} psi`}, {rpmForMath(plan.maxRpm)} rpm, and {veForMath(plan.volumetricEfficiency)}% VE on {sizeLabel}, calls for {airflow.requiredAirflowLbMin.toFixed(1)} lb/min.
                     Pressure ratio: {airflow.pressureRatio.toFixed(3)}. This is airflow, not a horsepower promise.
                   </p>
                 ) : (

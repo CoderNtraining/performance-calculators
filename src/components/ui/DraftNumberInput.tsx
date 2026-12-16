@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/Input';
 
 /**
  * Shows exactly the characters the person typed. On blur, a plain number is stored.
- * Anything else stays on screen, is marked invalid, and is not sent to the math.
+ * Any invalid, out-of-range, zero, or negative note is a message with a stable id,
+ * referenced by aria-describedby, and announced with aria-live.
  */
 export function DraftNumberInput({
   id,
@@ -17,6 +18,7 @@ export function DraftNumberInput({
   invalid = false,
   placeholder,
   blankUses,
+  note = null,
 }: {
   id: string;
   value: number | null;
@@ -26,6 +28,8 @@ export function DraftNumberInput({
   invalid?: boolean;
   placeholder?: string;
   blankUses?: string;
+  /** Range, zero, or negative note. Rendered in the same message element as an invalid entry. */
+  note?: string | null;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalidText, setInvalidText] = useState<string | null>(null);
@@ -37,7 +41,10 @@ export function DraftNumberInput({
         ? ''
         : String(value);
   const messageId = `${id}-invalid`;
-  const isInvalid = invalidText !== null || invalid;
+  const message = invalidText !== null
+    ? invalidNumberMessage(invalidText, blankUses ?? 'the usual value')
+    : note;
+  const isInvalid = invalidText !== null || invalid || Boolean(note);
 
   return (
     <div className="space-y-2">
@@ -52,7 +59,7 @@ export function DraftNumberInput({
         enterKeyHint="done"
         aria-label={label}
         aria-invalid={isInvalid}
-        aria-describedby={invalidText ? messageId : undefined}
+        aria-describedby={message ? messageId : undefined}
         placeholder={placeholder}
         value={shown}
         onFocus={() => setDraft(shown)}
@@ -74,9 +81,9 @@ export function DraftNumberInput({
           onCommit(committed.status === 'empty' ? null : committed.value);
         }}
       />
-      {invalidText !== null && blankUses && (
-        <p id={messageId} className="text-xs leading-5 text-[var(--warning)]" role="alert">
-          {invalidNumberMessage(invalidText, blankUses)}
+      {message && (
+        <p id={messageId} className="text-xs leading-5 text-[var(--warning)]" role="status" aria-live="polite">
+          {message}
         </p>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CalculationInput } from '@/types/calculator';
+import { NumericCalculationInput } from '@/types/calculator';
 import {
   CC_PER_LB_HR,
   INJECTOR_MARGIN,
@@ -7,7 +7,7 @@ import {
   explainInjectorDemand,
 } from './fuel';
 
-const base: CalculationInput = {
+const base: NumericCalculationInput = {
   selectedModes: ['fuel'],
   sizingMode: 'hp',
   engineDisplacement: '5.3L',

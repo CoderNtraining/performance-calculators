@@ -1,6 +1,6 @@
 import { FUEL_SYSTEMS } from '@/data/fuelSystems';
 import { INJECTORS } from '@/data/injectors';
-import { CalculationInput, FuelCalculationResult, InjectorProduct, FuelSystemProduct } from '@/types/calculator';
+import { FuelCalculationResult, InjectorProduct, FuelSystemProduct, NumericCalculationInput } from '@/types/calculator';
 
 const DRIVETRAIN_LOSS = {
   manual: 0.15,
@@ -48,12 +48,17 @@ export function injectorDifferentialPsi(input: {
   return base - boost;
 }
 
-export function explainInjectorDemand(
-  input: Pick<
-    CalculationInput,
-    'horsepower' | 'horsepowerType' | 'drivetrain' | 'fuelType' | 'cylinderCount' | 'injectorDutyCycle' | 'baseFuelPressure'
-  > & { boostPsi?: number | null; boostReferenced?: boolean },
-): InjectorDemand {
+export function explainInjectorDemand(input: {
+  horsepower: number;
+  horsepowerType: 'crank' | 'rwhp';
+  drivetrain: 'manual' | 'auto';
+  fuelType: 'pump_gas' | 'e85';
+  cylinderCount: number;
+  injectorDutyCycle: number;
+  baseFuelPressure: number | null;
+  boostPsi?: number | null;
+  boostReferenced?: boolean;
+}): InjectorDemand {
   const drivetrainLoss = DRIVETRAIN_LOSS[input.drivetrain];
   const bsfc = BSFC_BY_FUEL[input.fuelType];
   const estimatedCrankHp = input.horsepowerType === 'rwhp' ? input.horsepower / (1 - drivetrainLoss) : input.horsepower;
@@ -78,7 +83,7 @@ export function explainInjectorDemand(
   };
 }
 
-export function calculateFuelSystem(input: CalculationInput): FuelCalculationResult | null {
+export function calculateFuelSystem(input: NumericCalculationInput): FuelCalculationResult | null {
   const demand = explainInjectorDemand(input);
   const estimatedCrankHp = demand.estimatedCrankHp;
   const requiredWithMargin = demand.requiredInjectorCcMin;

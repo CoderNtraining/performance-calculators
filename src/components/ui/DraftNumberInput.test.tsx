@@ -4,7 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { explainInjectorDemand } from '@/lib/calculators/fuel';
-import { commitDraftNumber, dutyForMath, dutyWarning, rpmForMath, rpmWarning, veForMath, veWarning } from '@/lib/numericInputs';
+import { boostPsiUsed, commitDraftNumber, cubicInchError, dutyForMath, dutyWarning, goalHpError, positiveNumberError, rpmForMath, rpmWarning, veForMath, veWarning } from '@/lib/numericInputs';
+import { ruleOfThumbCrankHp } from '@/lib/powerEstimate';
+import { normalizePlan } from '@/lib/buildState';
 import { DraftNumberInput } from '@/components/ui/DraftNumberInput';
 
 function setInput(input: HTMLInputElement, value: string) {
@@ -149,6 +151,98 @@ describe('rail pressure draft input', () => {
     expect(at5).toBeGreaterThan(6000);
     expect(at85).toBeLessThan(600);
     expect(at85).not.toBeCloseTo(at5, 0);
+  });
+
+  it('renders a tied message for every shop number that can be invalid', async () => {
+    const ids = ['boost-psi', 'converter-diameter', 'converter-stall', 'wheel-diameter', 'wheel-width', 'tire-diameter', 'gear-ratio'];
+    for (const id of ids) {
+      const field = await renderField({ initial: 10, inputId: id });
+      await commit(field.input, 'abc');
+      const message = document.getElementById(`${id}-invalid`);
+      expect(message?.textContent).toMatch(/not a valid number/);
+      expect(field.input.getAttribute('aria-invalid')).toBe('true');
+      expect(field.input.getAttribute('aria-describedby')).toBe(`${id}-invalid`);
+      expect(message?.getAttribute('aria-live')).toBe('polite');
+      expect(field.input.value).toBe('abc');
+      field.root.unmount();
+      field.host.remove();
+    }
+  });
+
+  it('ties range notes and marks them invalid', async () => {
+    const field = await renderField({ initial: 5 });
+    await act(async () => {
+      field.root.render(
+        <Harness initial={5} inputId="rail-psi" />,
+      );
+    });
+    // Re-render with a note through a dedicated field below.
+    field.root.unmount();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <DraftNumberInput id="rail-psi" label="Rail pressure" value={5} note="Kept as entered." onCommit={() => undefined} />,
+      );
+    });
+    const input = document.getElementById('rail-psi') as HTMLInputElement;
+    const message = document.getElementById('rail-psi-invalid');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('rail-psi-invalid');
+    expect(message?.textContent).toBe('Kept as entered.');
+    expect(message?.getAttribute('aria-live')).toBe('polite');
+    root.unmount();
+    host.remove();
+  });
+
+  it('ties an out-of-range cubic-inch note', () => {
+    for (const value of [-50, 0, 100, 900]) {
+      expect(cubicInchError(value)).toMatch(/200 to 700/);
+    }
+    expect(cubicInchError(346)).toBeNull();
+    expect(cubicInchError(null)).toBeNull();
+  });
+
+  it('does not turn a cleared calculator field into 0 or append onto that 0', async () => {
+    const field = await renderField({ initial: 8, allowDecimal: false, inputId: 'calculator-cylinders' });
+    await act(async () => {
+      field.input.focus();
+      setInput(field.input, '');
+    });
+    expect(field.input.value).toBe('');
+    expect(field.input.value).not.toBe('0');
+    await commit(field.input, '-1');
+    expect(field.input.value).toBe('-1');
+    expect(field.input.value).not.toBe('01');
+    expect(field.stored()).toBe('-1');
+    field.root.unmount();
+    field.host.remove();
+  });
+
+  it('excludes negative boost instead of treating it as 0 psi', () => {
+    expect(boostPsiUsed(-5)).toBe(8);
+    expect(boostPsiUsed(0)).toBe(0);
+    const withDefault = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: 8 }));
+    const withNegative = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: -5 }));
+    const withZero = ruleOfThumbCrankHp(normalizePlan({ powerAdder: 'turbo', boostPsi: 0 }));
+    expect(withNegative).toBe(withDefault);
+    expect(withNegative).not.toBe(withZero);
+  });
+
+  it('requires a positive converter, wheel, tire, or gear value', () => {
+    for (const label of ['Converter diameter', 'Converter stall', 'Wheel diameter', 'Wheel width', 'Tire diameter', 'Gear ratio']) {
+      expect(positiveNumberError(-4, label)).toMatch(/positive number/);
+      expect(positiveNumberError(0, label)).toMatch(/positive number/);
+      expect(positiveNumberError(3, label)).toBeNull();
+    }
+  });
+
+  it('keeps a horsepower goal of 4000, 0, and -5 and marks them invalid', () => {
+    expect(goalHpError(4000)).toMatch(/1 to 3000/);
+    expect(goalHpError(0)).toMatch(/1 to 3000/);
+    expect(goalHpError(-5)).toMatch(/1 to 3000/);
+    expect(goalHpError(500)).toBeNull();
   });
 
   it('marks the horsepower goal and cubic-inch inputs invalid when the form says so', async () => {

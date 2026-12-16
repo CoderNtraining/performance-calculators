@@ -7,7 +7,7 @@ import {
   displacementLabel,
   displacementOverrideCi,
 } from '@/lib/displacement';
-import { boostForMath, dutyForMath, railForMath, rpmForMath, veForMath } from '@/lib/numericInputs';
+import { boostForMath, boostPsiUsed, dutyForMath, railForMath, rpmForMath, veForMath } from '@/lib/numericInputs';
 import { inductionFromPlan } from '@/lib/powerRange';
 import { BuildPlan } from '@/types/plan';
 
@@ -130,7 +130,8 @@ function boostScore(plan: BuildPlan, reference: DynoReference): number {
   const userBoosted = plan.powerAdder !== 'none';
   const refBoosted = reference.induction === 'turbo' || reference.induction === 'supercharger';
   if (!userBoosted && !refBoosted) return 1;
-  if (userBoosted && refBoosted && reference.boostPsi !== undefined && Math.abs(boostForMath(plan.boostPsi) - reference.boostPsi) <= 1) return 1;
+  const boost = boostForMath(plan.boostPsi);
+  if (userBoosted && refBoosted && reference.boostPsi !== undefined && boost !== null && Math.abs(boost - reference.boostPsi) <= 1) return 1;
   if (userBoosted && refBoosted) return 0.2;
   return 0;
 }
@@ -159,7 +160,7 @@ export function scoreReference(plan: BuildPlan, reference: DynoReference): numbe
 }
 
 export function ruleOfThumbCrankHp(plan: BuildPlan): number | null {
-  const boostPsi = plan.powerAdder === 'none' ? 0 : boostForMath(plan.boostPsi);
+  const boostPsi = plan.powerAdder === 'none' ? 0 : boostPsiUsed(plan.boostPsi);
   const result = calculateTurboSizing({
     selectedModes: ['turbo'],
     sizingMode: 'boost',

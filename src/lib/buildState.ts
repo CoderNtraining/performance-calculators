@@ -78,14 +78,18 @@ function keptNumber(value: number | null | undefined, fallback: number): number 
   return value;
 }
 
-/** Empty, zero, or non-numeric goals stay empty. They are not rewritten to 1 hp. */
+/** Empty stays empty. A finite number is kept, including 0, negatives, and values above 3000. */
 export function parseGoalHp(value: number | string | null | undefined): number | null {
   if (value === undefined) return DEFAULT_PLAN.goalHp;
   if (value === null) return null;
   if (typeof value === 'string' && value.trim() === '') return null;
   const numeric = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(numeric) || numeric < 1) return null;
-  return Math.min(3000, numeric);
+  if (!Number.isFinite(numeric)) return null;
+  return numeric;
+}
+
+export function goalHpInRange(value: number | null): boolean {
+  return value !== null && value >= 1 && value <= 3000;
 }
 
 export function normalizePlan(partial: Partial<BuildPlan> | null | undefined): BuildPlan {
