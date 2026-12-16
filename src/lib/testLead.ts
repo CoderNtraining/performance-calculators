@@ -31,6 +31,7 @@ export interface TestLeadRecord {
 export interface LeadStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,6 +73,33 @@ export function saveTestLead(record: TestLeadRecord, storage: LeadStorage): Test
   const next = [...existing, record];
   storage.setItem(TEST_LEAD_STORAGE_KEY, JSON.stringify(next));
   return next;
+}
+
+export function persistTestLead(record: TestLeadRecord, storage: LeadStorage): { ok: true } | { ok: false; error: string } {
+  try {
+    saveTestLead(record, storage);
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: 'This browser blocked saving the test request. Allow storage for this site, or copy the plan with Share. Nothing was emailed.',
+    };
+  }
+}
+
+export function openTestLeadStorage(getStorage: () => LeadStorage): { ok: true; storage: LeadStorage } | { ok: false; error: string } {
+  try {
+    const storage = getStorage();
+    const probe = '__buildiq_storage_probe';
+    storage.setItem(probe, '1');
+    storage.removeItem?.(probe);
+    return { ok: true, storage };
+  } catch {
+    return {
+      ok: false,
+      error: 'This browser blocked saving the test request. Allow storage for this site, or copy the plan with Share. Nothing was emailed.',
+    };
+  }
 }
 
 export function readTestLeads(storage: LeadStorage): TestLeadRecord[] {

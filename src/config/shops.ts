@@ -48,7 +48,7 @@ export const shops: ShopConfig[] = [
     logoSrc: '/shops/rowans-rides-logo.png',
     logoWidth: 452,
     logoHeight: 184,
-    catalogNote: 'Rowan\'s Rides matches are listed first. Affiliate links on this page are placeholders and are not enrolled.',
+    catalogNote: 'When this shop adds its own parts, those matches are listed first. The parts below are the shared example catalog. Affiliate links are placeholders and are not enrolled.',
     leadEmail: null,
   },
   {
@@ -69,7 +69,7 @@ export const shops: ShopConfig[] = [
     logoSrc: '/shops/strong-speed-works-logo.png',
     logoWidth: 512,
     logoHeight: 457,
-    catalogNote: 'Strong Speed Works matches are listed first. Affiliate links on this page are placeholders and are not enrolled.',
+    catalogNote: 'When this shop adds its own parts, those matches are listed first. The parts below are the shared example catalog. Affiliate links are placeholders and are not enrolled.',
     leadEmail: null,
   },
 ];

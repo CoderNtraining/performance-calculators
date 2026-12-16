@@ -633,7 +633,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
                 >
                   <span className="font-semibold">{item.name}</span>
                   <span className="mt-1 block text-[var(--text-muted)]">
-                    {item.source === 'customer' ? `${shop?.name ?? 'Shop'} catalog` : `${affiliateVendorLabel(item.affiliateProvider)} · placeholder affiliate id`}
+                    Example catalog{item.affiliateProvider ? ` · ${affiliateVendorLabel(item.affiliateProvider)}` : ''} · placeholder affiliate id
                   </span>
                 </a>
               );

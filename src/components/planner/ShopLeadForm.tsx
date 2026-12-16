@@ -7,7 +7,8 @@ import {
   TEST_LEAD_STORAGE_KEY,
   createTestLead,
   leadRoutingLive,
-  saveTestLead,
+  openTestLeadStorage,
+  persistTestLead,
   validateLead,
 } from '@/lib/testLead';
 import { BuildPlan } from '@/types/plan';
@@ -51,7 +52,16 @@ export function ShopLeadForm({
     }
 
     const record = createTestLead(shop.slug, result.value, summaryLines);
-    saveTestLead(record, window.sessionStorage);
+    const opened = openTestLeadStorage(() => window.sessionStorage);
+    if (!opened.ok) {
+      setErrors([opened.error]);
+      return;
+    }
+    const saved = persistTestLead(record, opened.storage);
+    if (!saved.ok) {
+      setErrors([saved.error]);
+      return;
+    }
     console.info('[buildiq-test-lead]', TEST_LEAD_STORAGE_KEY, record);
     setReceiptId(record.id);
   }

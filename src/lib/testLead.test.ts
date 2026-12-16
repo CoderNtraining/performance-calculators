@@ -4,6 +4,8 @@ import {
   TEST_LEAD_STORAGE_KEY,
   createTestLead,
   leadRoutingLive,
+  openTestLeadStorage,
+  persistTestLead,
   readTestLeads,
   saveTestLead,
   validateLead,
@@ -55,5 +57,21 @@ describe('test lead routing', () => {
     expect(readTestLeads(storage)).toEqual([record]);
     expect(storage.getItem(TEST_LEAD_STORAGE_KEY)).toContain('blake@example.com');
     expect(storage.getItem(TEST_LEAD_STORAGE_KEY)).not.toContain('mailto:');
+  });
+
+  it('reports a blocked browser store instead of dropping the request', () => {
+    const valid = validateLead({ name: 'Blake Test', email: 'blake@example.com' });
+    if (!valid.ok) throw new Error('expected a valid lead');
+    const record = createTestLead('rowans-rides', valid.value, ['Goal: 500']);
+    const blocked = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    };
+    expect(openTestLeadStorage(() => blocked).ok).toBe(false);
+    const saved = persistTestLead(record, blocked);
+    expect(saved.ok).toBe(false);
+    if (!saved.ok) expect(saved.error).toMatch(/blocked saving/i);
   });
 });
