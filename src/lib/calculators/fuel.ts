@@ -31,11 +31,28 @@ export interface InjectorDemand {
   requiredInjectorCcMin: number;
 }
 
+/**
+ * Boost-referenced: the regulator holds injector differential at the rail setting.
+ * Returnless: manifold boost reduces that differential (rail − boost).
+ * A blank, zero, or negative rail uses the 43.5 psi rating and does not scale flow.
+ */
+export function injectorDifferentialPsi(input: {
+  baseFuelPressure: number | null;
+  boostPsi?: number | null;
+  boostReferenced?: boolean;
+}): number {
+  const entered = input.baseFuelPressure;
+  const base = entered !== null && entered > 0 ? entered : INJECTOR_RATED_PRESSURE_PSI;
+  if (input.boostReferenced !== false) return base;
+  const boost = input.boostPsi !== null && input.boostPsi !== undefined && input.boostPsi > 0 ? input.boostPsi : 0;
+  return base - boost;
+}
+
 export function explainInjectorDemand(
   input: Pick<
     CalculationInput,
     'horsepower' | 'horsepowerType' | 'drivetrain' | 'fuelType' | 'cylinderCount' | 'injectorDutyCycle' | 'baseFuelPressure'
-  >,
+  > & { boostPsi?: number | null; boostReferenced?: boolean },
 ): InjectorDemand {
   const drivetrainLoss = DRIVETRAIN_LOSS[input.drivetrain];
   const bsfc = BSFC_BY_FUEL[input.fuelType];
@@ -43,8 +60,8 @@ export function explainInjectorDemand(
   const dutyCycle = input.injectorDutyCycle / 100;
   const lbHrPerInjector = (estimatedCrankHp * bsfc) / (input.cylinderCount * dutyCycle);
   const ccAtRatedPressure = lbHrPerInjector * CC_PER_LB_HR;
-  const railPsi = input.baseFuelPressure > 0 ? input.baseFuelPressure : INJECTOR_RATED_PRESSURE_PSI;
-  const pressureRatio = Math.sqrt(railPsi / INJECTOR_RATED_PRESSURE_PSI);
+  const railPsi = injectorDifferentialPsi(input);
+  const pressureRatio = railPsi > 0 ? Math.sqrt(railPsi / INJECTOR_RATED_PRESSURE_PSI) : 1;
   const ccAtRailPressure = ccAtRatedPressure / pressureRatio;
   const requiredInjectorCcMin = ccAtRailPressure * INJECTOR_MARGIN;
 

@@ -5,7 +5,7 @@ import { ChoiceWithOther } from '@/components/planner/ChoiceWithOther';
 import { Disclosure } from '@/components/planner/Disclosure';
 import { displacementHint, roadSpeedMph } from '@/lib/displacement';
 import { fieldError } from '@/lib/fieldValidation';
-import { boostWarning, dutyWarning, railWarning, rpmForMath, rpmWarning, veWarning } from '@/lib/numericInputs';
+import { boostForMath, boostWarning, dutyWarning, railWarning, rpmForMath, rpmWarning, veWarning } from '@/lib/numericInputs';
 import { FORM_SECTIONS, sectionSummary } from '@/lib/sectionSummaries';
 import { BuildPlan } from '@/types/plan';
 import { FuelSystemProduct, InjectorProduct } from '@/types/products';
@@ -65,6 +65,8 @@ export function BuildForm({
   const roadSpeed = plan.tireDiameter !== null && plan.gearRatio !== null
     ? roadSpeedMph(roadRpm, plan.tireDiameter, plan.gearRatio)
     : null;
+  const returnlessBase = plan.railPsi !== null && plan.railPsi > 0 ? plan.railPsi : 43.5;
+  const returnlessDelta = returnlessBase - boostForMath(plan.boostPsi);
   const railNote = railWarning(plan.railPsi);
   const dutyNote = dutyWarning(plan.dutyCycle);
   const rpmNote = rpmWarning(plan.maxRpm);
@@ -101,12 +103,14 @@ export function BuildForm({
             label="Total cubic inches"
             help="Optional. 200–700. Leave it blank to keep the base engine size. The match % drops until a size is entered."
           >
-            <DraftNumberInput
-              id="total-cubic-inches"
-              label="Total cubic inches"
-              value={plan.totalCubicInches}
-              onCommit={(value) => update('totalCubicInches', value)}
-            />
+          <DraftNumberInput
+            id="total-cubic-inches"
+            label="Total cubic inches"
+            value={plan.totalCubicInches}
+            invalid={Boolean(ciError)}
+            blankUses="the base engine size"
+            onCommit={(value) => update('totalCubicInches', value)}
+          />
           </Field>
         )}
         {(ciError || ciHint) && (
@@ -124,6 +128,8 @@ export function BuildForm({
             label="Horsepower goal"
             allowDecimal={false}
             value={plan.goalHp}
+            invalid={Boolean(goalError)}
+            blankUses="no horsepower goal"
             onCommit={(value) => update('goalHp', value)}
           />
         </Field>
@@ -251,19 +257,39 @@ export function BuildForm({
             </Select>
           </Field>
           <Field id="duty-cycle" label="Injector duty cycle (%)" help="Optional. Blank uses 85%, matching the fuel calculator. A number outside 50–100 is kept.">
-            <DraftNumberInput id="duty-cycle" label="Injector duty cycle" value={plan.dutyCycle} onCommit={(value) => update('dutyCycle', value)} />
+            <DraftNumberInput id="duty-cycle" label="Injector duty cycle" value={plan.dutyCycle} blankUses="85% duty" onCommit={(value) => update('dutyCycle', value)} />
             {dutyNote && <Note>{dutyNote}</Note>}
           </Field>
-          <Field id="rail-psi" label="Rail pressure (psi)" help="Optional. Blank uses the 43.5 psi injector rating. 58 psi is a common returnless pressure. Direct injection can be far higher. The number is not forced into 20–80.">
-            <DraftNumberInput id="rail-psi" label="Rail pressure" value={plan.railPsi} onCommit={(value) => update('railPsi', value)} />
+          <Field id="rail-psi" label="Rail pressure (psi)" help="Optional. Assumes a 1:1 boost-referenced regulator unless you choose returnless below. Blank uses the 43.5 psi injector rating. 58 psi is a common returnless base. Direct injection can be far higher.">
+            <DraftNumberInput id="rail-psi" label="Rail pressure" value={plan.railPsi} blankUses="the 43.5 psi injector rating" onCommit={(value) => update('railPsi', value)} />
             {railNote && <Note>{railNote}</Note>}
           </Field>
+          <Field id="rail-reference" label="Rail reference" help={plan.railBoostReferenced
+            ? '1:1 boost-referenced regulator. Boost raises rail pressure with manifold pressure, so the injector differential stays at the rail number.'
+            : 'Returnless, not boost-referenced. Boost is subtracted from rail pressure. Effective psi = rail − boost.'}>
+            <Select
+              id="rail-reference"
+              value={plan.railBoostReferenced ? 'boost-referenced' : 'returnless'}
+              aria-label="Rail reference"
+              onChange={(event) => update('railBoostReferenced', event.target.value === 'boost-referenced')}
+            >
+              <option value="boost-referenced">1:1 boost-referenced regulator</option>
+              <option value="returnless">Returnless / not boost-referenced</option>
+            </Select>
+            {!plan.railBoostReferenced && (
+              <Note>
+                {returnlessDelta > 0
+                  ? `Returnless: effective pressure across the injector is ${returnlessDelta} psi (rail − boost).`
+                  : 'Returnless rail minus boost is not above 0 psi, so injector size uses the 43.5 psi rating instead of that delta.'}
+              </Note>
+            )}
+          </Field>
           <Field id="redline" label="Redline (rpm)" help="Optional. Blank uses 6,500 rpm for airflow and the 1:1 road-speed figure.">
-            <DraftNumberInput id="redline" label="Redline" allowDecimal={false} value={plan.maxRpm} onCommit={(value) => update('maxRpm', value)} />
+            <DraftNumberInput id="redline" label="Redline" allowDecimal={false} value={plan.maxRpm} blankUses="6,500 rpm" onCommit={(value) => update('maxRpm', value)} />
             {rpmNote && <Note>{rpmNote}</Note>}
           </Field>
           <Field id="ve" label="Volumetric efficiency (%)" help="Optional. Blank uses 90, matching the airflow calculator.">
-            <DraftNumberInput id="ve" label="Volumetric efficiency" value={plan.volumetricEfficiency} onCommit={(value) => update('volumetricEfficiency', value)} />
+            <DraftNumberInput id="ve" label="Volumetric efficiency" value={plan.volumetricEfficiency} blankUses="90% volumetric efficiency" onCommit={(value) => update('volumetricEfficiency', value)} />
             {veNote && <Note>{veNote}</Note>}
           </Field>
         </div>

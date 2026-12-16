@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { PrivacyDraftLink } from '@/components/account/PrivacyDraftLink';
 import { useSearchParams } from 'next/navigation';
 import { loadAccountAdapter } from '@/lib/accounts';
 
@@ -35,7 +35,7 @@ export function UnsubscribeLanding() {
       <h1 className="text-3xl font-semibold tracking-tight">Unsubscribe</h1>
       <p className="text-sm leading-6" role="status">{message}</p>
       <p className="text-sm">
-        <Link className="underline decoration-[var(--border-strong)] underline-offset-2" href="/privacy/">Privacy policy (draft)</Link>
+        <PrivacyDraftLink />
       </p>
     </section>
   );

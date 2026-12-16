@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { commitDraftNumber, isDraftAllowed } from '@/lib/numericInputs';
+import { commitDraftNumber, invalidNumberMessage } from '@/lib/numericInputs';
 import { Input } from '@/components/ui/Input';
 
 /**
- * The visible text stays whatever the person typed, including a partial "5" or "58.".
- * The stored number updates on blur. Empty commits null. Nothing here clamps to a min or max.
+ * Shows exactly the characters the person typed. On blur, a plain number is stored.
+ * Anything else stays on screen, is marked invalid, and is not sent to the math.
  */
 export function DraftNumberInput({
   id,
@@ -14,39 +14,71 @@ export function DraftNumberInput({
   onCommit,
   allowDecimal = true,
   label,
+  invalid = false,
+  placeholder,
+  blankUses,
 }: {
   id: string;
   value: number | null;
   onCommit: (value: number | null) => void;
   allowDecimal?: boolean;
   label: string;
+  invalid?: boolean;
+  placeholder?: string;
+  blankUses?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = draft !== null ? draft : value === null ? '' : String(value);
+  const [invalidText, setInvalidText] = useState<string | null>(null);
+  const shown = draft !== null
+    ? draft
+    : invalidText !== null
+      ? invalidText
+      : value === null
+        ? ''
+        : String(value);
+  const messageId = `${id}-invalid`;
+  const isInvalid = invalidText !== null || invalid;
 
   return (
-    <Input
-      id={id}
-      type="text"
-      inputMode={allowDecimal ? 'decimal' : 'numeric'}
-      autoComplete="off"
-      autoCorrect="off"
-      autoCapitalize="off"
-      spellCheck={false}
-      enterKeyHint="done"
-      aria-label={label}
-      value={shown}
-      onFocus={() => setDraft(shown)}
-      onChange={(event) => {
-        const next = event.target.value;
-        if (!isDraftAllowed(next, allowDecimal)) return;
-        setDraft(next);
-      }}
-      onBlur={() => {
-        if (draft === null) return;
-        onCommit(commitDraftNumber(draft, allowDecimal));
-        setDraft(null);
-      }}
-    />
+    <div className="space-y-2">
+      <Input
+        id={id}
+        type="text"
+        inputMode={allowDecimal ? 'decimal' : 'text'}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        aria-label={label}
+        aria-invalid={isInvalid}
+        aria-describedby={invalidText ? messageId : undefined}
+        placeholder={placeholder}
+        value={shown}
+        onFocus={() => setDraft(shown)}
+        onChange={(event) => {
+          setInvalidText(null);
+          setDraft(event.target.value);
+        }}
+        onBlur={() => {
+          const raw = draft ?? shown;
+          const committed = commitDraftNumber(raw, allowDecimal);
+          if (committed.status === 'invalid') {
+            setInvalidText(raw);
+            setDraft(null);
+            onCommit(null);
+            return;
+          }
+          setInvalidText(null);
+          setDraft(null);
+          onCommit(committed.status === 'empty' ? null : committed.value);
+        }}
+      />
+      {invalidText !== null && blankUses && (
+        <p id={messageId} className="text-xs leading-5 text-[var(--warning)]" role="alert">
+          {invalidNumberMessage(invalidText, blankUses)}
+        </p>
+      )}
+    </div>
   );
 }

@@ -21,7 +21,7 @@ export interface CalculationInput {
   horsepower: number;
   drivetrain: 'manual' | 'auto';
   fuelType: 'pump_gas' | 'e85';
-  baseFuelPressure: number;
+  baseFuelPressure: number | null;
   injectorDutyCycle: number;
 }
 

@@ -6,6 +6,7 @@ import { loadAccountAdapter } from '@/lib/accounts';
 import { accountsMode } from '@/lib/accounts/mode';
 import { AccountUser, SavedBuild } from '@/lib/accounts/types';
 import { BuildPlan } from '@/types/plan';
+import { PrivacyDraftLink } from '@/components/account/PrivacyDraftLink';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -187,7 +188,7 @@ export function AccountPanel({
             <Button type="button" variant="secondary" onClick={() => void onMagic()}>Email me a sign-in link</Button>
           </div>
           <p className="text-xs leading-5 text-[var(--text-muted)] sm:col-span-2">
-            <Link className="underline decoration-[var(--border-strong)] underline-offset-2" href="/privacy/">Privacy policy (draft)</Link>
+            <PrivacyDraftLink />
             . Password accounts use at least 8 characters. The sign-in link is shown on this page in test mode.
           </p>
         </form>

@@ -8,18 +8,27 @@ export const VE_WHEN_EMPTY = 90;
 export const RAIL_USUAL_MIN_PSI = 20;
 export const RAIL_USUAL_MAX_PSI = 150;
 
-export function isDraftAllowed(raw: string, allowDecimal: boolean): boolean {
-  if (raw === '') return true;
-  return allowDecimal ? /^\d*\.?\d*$/.test(raw) : /^\d*$/.test(raw);
+export type DraftCommit =
+  | { status: 'empty' }
+  | { status: 'number'; value: number }
+  | { status: 'invalid' };
+
+/**
+ * The whole string must be a plain decimal. Scientific notation, letters, and extra
+ * characters are invalid. Nothing is stripped or rewritten into a different number.
+ */
+export function commitDraftNumber(raw: string, allowDecimal = true): DraftCommit {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { status: 'empty' };
+  const pattern = allowDecimal ? /^-?(?:\d+\.?\d*|\.\d+)$/ : /^-?\d+$/;
+  if (!pattern.test(trimmed)) return { status: 'invalid' };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return { status: 'invalid' };
+  return { status: 'number', value };
 }
 
-/** Empty and a lone decimal commit as blank. A finished number is kept, including values outside the old 20–80 clamp. */
-export function commitDraftNumber(raw: string, allowDecimal: boolean): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === '' || trimmed === '.') return null;
-  if (!isDraftAllowed(trimmed, allowDecimal)) return null;
-  const numeric = Number(trimmed);
-  return Number.isFinite(numeric) ? numeric : null;
+export function invalidNumberMessage(raw: string, blankUses: string): string {
+  return `“${raw.trim()}” is not a valid number, so it is left out of the math. Blank uses ${blankUses}.`;
 }
 
 export function positiveOr(value: number | null, fallback: number): number {
@@ -51,7 +60,7 @@ export function boostForMath(value: number | null): number {
 export function railWarning(value: number | null): string | null {
   if (value === null) return null;
   if (!Number.isFinite(value) || value <= 0) {
-    return 'Enter a pressure above 0 psi, or leave the field empty to use the 43.5 psi injector rating. The field is not changed for you.';
+    return '0 psi and negative pressures are not used. The calculator is using the 43.5 psi injector rating. The text you typed is unchanged.';
   }
   if (value < RAIL_USUAL_MIN_PSI || value > RAIL_USUAL_MAX_PSI) {
     return 'Kept as entered. Port injection is often 43.5–70 psi, and returnless systems are often near 58 psi. Boost-referenced and direct-injection rails can sit outside 20–150 psi.';
@@ -60,7 +69,10 @@ export function railWarning(value: number | null): string | null {
 }
 
 export function dutyWarning(value: number | null): string | null {
-  if (value === null || value <= 0) return null;
+  if (value === null) return null;
+  if (!Number.isFinite(value) || value <= 0) {
+    return '0% and negative duty are not used. The calculator is using 85%. The text you typed is unchanged.';
+  }
   if (value < 50 || value > 100) {
     return 'Kept as entered. Injector duty is often 65–85%. The calculator uses this number as entered.';
   }
@@ -68,7 +80,10 @@ export function dutyWarning(value: number | null): string | null {
 }
 
 export function rpmWarning(value: number | null): string | null {
-  if (value === null || value <= 0) return null;
+  if (value === null) return null;
+  if (!Number.isFinite(value) || value <= 0) {
+    return '0 rpm and negative redline are not used. The calculator is using 6,500 rpm. The text you typed is unchanged.';
+  }
   if (value < 1000 || value > 12000) {
     return 'Kept as entered. Airflow math usually uses a redline from 1,000 to 12,000 rpm.';
   }
@@ -76,7 +91,10 @@ export function rpmWarning(value: number | null): string | null {
 }
 
 export function veWarning(value: number | null): string | null {
-  if (value === null || value <= 0) return null;
+  if (value === null) return null;
+  if (!Number.isFinite(value) || value <= 0) {
+    return '0% and negative volumetric efficiency are not used. The calculator is using 90%. The text you typed is unchanged.';
+  }
   if (value < 40 || value > 120) {
     return 'Kept as entered. Volumetric efficiency for these calculators is often 40–120%.';
   }

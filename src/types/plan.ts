@@ -35,6 +35,8 @@ export interface BuildPlan {
   transmission: string;
   dutyCycle: number | null;
   railPsi: number | null;
+  /** True: 1:1 boost-referenced regulator. False: returnless, differential is rail minus boost. */
+  railBoostReferenced: boolean;
   maxRpm: number | null;
   volumetricEfficiency: number | null;
   bore: boolean;

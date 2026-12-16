@@ -399,14 +399,16 @@ export function CalculatorApp() {
                     </div>
                   </FieldRow>
 
-                  <FieldRow label="Base Fuel Pressure (psi)" info="Base rail pressure for injector flow correction. Blank uses 43.5 psi. The value is not forced into 20–80.">
+                  <FieldRow label="Base Fuel Pressure (psi)" info="Assumes a 1:1 boost-referenced regulator. Blank keeps the field empty and the flow formula uses its 43.5 psi rating. 0 is not rewritten to 43.5.">
                     <DraftNumberInput
                       id="base-fuel-pressure"
                       label="Base fuel pressure"
+                      placeholder="43.5"
                       value={input.baseFuelPressure}
+                      blankUses="the 43.5 psi rating"
                       onCommit={(value) => setInput((prev: CalculationInput) => ({
                         ...prev,
-                        baseFuelPressure: value !== null && value > 0 ? value : 43.5,
+                        baseFuelPressure: value,
                       }))}
                     />
                   </FieldRow>

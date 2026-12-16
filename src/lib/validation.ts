@@ -24,7 +24,9 @@ export function validateInputs(input: CalculationInput): string[] {
 
   if (input.selectedModes.includes('fuel')) {
     if (input.horsepower <= 0) errors.push('Horsepower must be greater than 0.');
-    if (input.baseFuelPressure <= 0) errors.push('Base fuel pressure must be greater than 0.');
+    if (input.baseFuelPressure !== null && input.baseFuelPressure <= 0) {
+      errors.push('Base fuel pressure must be greater than 0, or leave it blank to use the 43.5 psi rating.');
+    }
     if (input.injectorDutyCycle <= 0 || input.injectorDutyCycle > 100) {
       errors.push('Injector duty cycle must be between 1 and 100.');
     }

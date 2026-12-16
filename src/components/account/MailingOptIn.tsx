@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShopConfig } from '@/config/shops';
 import { loadAccountAdapter } from '@/lib/accounts';
 import { MAILING_OPT_IN_DEFAULT_CHECKED, mailingConsentText } from '@/lib/accounts/mockStore';
+import { PrivacyDraftLink } from '@/components/account/PrivacyDraftLink';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -40,7 +41,7 @@ export function MailingOptIn({ shop }: { shop: ShopConfig }) {
         <input
           id={`opt-in-${shop.slug}`}
           type="checkbox"
-          className="mt-1 h-5 w-5"
+          className="mt-1 h-5 w-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:[outline-color:var(--focus-ring)]"
           checked={checked}
           onChange={(event) => setChecked(event.target.checked)}
         />
@@ -61,7 +62,7 @@ export function MailingOptIn({ shop }: { shop: ShopConfig }) {
         </p>
       )}
       <p className="text-xs leading-5 text-[var(--text-muted)]">
-        <Link className="underline decoration-[var(--border-strong)] underline-offset-2" href="/privacy/">Privacy policy (draft)</Link>
+        <PrivacyDraftLink />
       </p>
     </form>
   );

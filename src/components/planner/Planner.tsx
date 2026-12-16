@@ -156,7 +156,9 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
       fuelType: calculatorFuel(plan),
       cylinderCount: 8,
       injectorDutyCycle: dutyForMath(plan.dutyCycle),
-      baseFuelPressure: railForMath(plan.railPsi),
+      baseFuelPressure: plan.railPsi !== null && plan.railPsi > 0 ? plan.railPsi : null,
+      boostPsi: boostForMath(plan.boostPsi),
+      boostReferenced: plan.railBoostReferenced,
     });
   }, [plan]);
 
@@ -180,7 +182,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
       horsepower: plan.goalHp ?? 0,
       drivetrain: plan.drivetrain,
       fuelType: calculatorFuel(plan),
-      baseFuelPressure: railForMath(plan.railPsi),
+      baseFuelPressure: plan.railPsi !== null && plan.railPsi > 0 ? plan.railPsi : null,
       injectorDutyCycle: dutyForMath(plan.dutyCycle),
     });
   }, [plan, sizeLabel]);
@@ -302,7 +304,7 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
 
       <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
         <div className="min-w-0 space-y-4">
-          <div className="sticky top-0 z-30 -mx-4 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/95 px-4 py-2 backdrop-blur lg:hidden">
+          <div className="sticky top-0 z-30 -mx-4 border-b border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 lg:hidden">
             <EstimateSummary estimate={estimate} />
             <p className="mt-2 text-xs text-[var(--text-muted)]">{progress.filled} of {progress.total} details added</p>
             <button
@@ -315,11 +317,11 @@ export function Planner({ shop }: { shop?: ShopConfig }) {
               {sourcesOpen ? 'Hide cited pulls' : 'Cited pulls'}
             </button>
             {sourcesOpen && (
-              <div id="mobile-sources" className="max-h-64 overflow-auto pt-3">
+              <div id="mobile-sources" className="max-h-64 overflow-auto p-2">
                 <EstimateDetails estimate={estimate} />
               </div>
             )}
-            <nav aria-label="Form sections" className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            <nav aria-label="Form sections" className="mt-2 flex gap-2 overflow-x-auto px-1 py-2">
               {FORM_SECTIONS.map((section) => (
                 <button
                   key={section.id}

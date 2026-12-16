@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PrivacyDraftLink } from '@/components/account/PrivacyDraftLink';
 import { ReactNode } from 'react';
 import { brandingConfig } from '@/config/branding';
 
@@ -39,7 +40,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           Fuel and airflow numbers come from the calculators on this site.
         </p>
         <p>
-          <Link className="underline decoration-[var(--border-subtle)] underline-offset-2" href="/privacy/">Privacy policy (draft)</Link>
+          <PrivacyDraftLink />
         </p>
       </footer>
     </div>
